@@ -1,0 +1,1192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#080f1a">
+<title>ER Site Checks</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080f1a;--sf:#0d1a2d;--sf2:#0b1525;--bd:#1a2e4a;--bd2:#253550;
+  --tx:#e0eaf5;--mu:#7ca3c8;--dm:#4a7aaa;--fa:#2a4a6a;
+  --bl:#1a6aff;--gn:#3ddc6a;--am:#f0a030;--rd:#ff5555;
+  --gn-bg:#1a2e1a;--rd-bg:#2e1a1a;--bl-bg:#0f1f3a;
+  --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;position:relative}
+.scr{display:none;flex-direction:column;flex:1;overflow:hidden;position:absolute;inset:0}
+.scr.on{display:flex}
+
+/* topbar */
+.tb{padding:calc(var(--st)+10px) 14px 10px;background:var(--sf2);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;flex-shrink:0;min-height:54px}
+.tb-lg{width:30px;height:30px;background:linear-gradient(135deg,#1a6aff,#0a3a8a);border-radius:7px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:12px;color:#fff;flex-shrink:0}
+.tb-bk{background:none;border:none;color:var(--mu);font-size:22px;cursor:pointer;padding:2px 8px 2px 0;line-height:1}
+.tb-in{flex:1;min-width:0}
+.tb-in h1{font-size:14px;font-weight:700;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-in p{font-size:10px;color:var(--dm);letter-spacing:.08em;text-transform:uppercase;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sd{width:8px;height:8px;border-radius:50%;background:var(--gn);flex-shrink:0;transition:background .3s}
+.sd.sy{background:var(--am)}.sd.er{background:var(--rd)}
+.uc{background:var(--sf);border:1px solid var(--bd2);border-radius:8px;color:var(--mu);font-size:12px;font-family:inherit;padding:5px 10px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+
+/* scroll */
+.sc{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(86px + var(--sb))}
+.sf{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px calc(20px + var(--sb))}
+.sc::-webkit-scrollbar,.sf::-webkit-scrollbar{width:0}
+
+/* bottom nav */
+.bn{display:flex;background:var(--sf2);border-top:1px solid var(--bd);padding:6px 0 calc(6px + var(--sb));flex-shrink:0}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;background:none;border:none;cursor:pointer;color:var(--dm);font-size:9px;letter-spacing:.05em;text-transform:uppercase;font-family:inherit}
+.nb.on{color:var(--bl)}
+.ni{font-size:20px;line-height:1}
+
+/* centre layout */
+.cs{flex:1;display:flex;flex-direction:column;align-items:center;padding:28px 18px calc(20px + var(--sb));overflow-y:auto}
+.cs::-webkit-scrollbar{width:0}
+.bl{width:58px;height:58px;background:linear-gradient(135deg,#1a6aff,#0a3a8a);border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#fff;margin-bottom:14px;flex-shrink:0}
+.sh{font-size:22px;font-weight:800;text-align:center;margin-bottom:5px}
+.ss{font-size:13px;color:var(--dm);text-align:center;margin-bottom:22px}
+
+/* tiles */
+.tl{background:var(--sf);border:1px solid var(--bd);border-radius:12px;padding:13px 15px;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;text-align:left;font-family:inherit;transition:border-color .15s;margin-bottom:9px}
+.tl:active{border-color:var(--bl)}
+.tl-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:#fff;flex-shrink:0}
+.tl-in{flex:1;min-width:0}
+.tl-in h3{font-size:14px;font-weight:700;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-in p{font-size:11px;color:var(--mu);margin-top:2px}
+.tl-ar{color:var(--fa);font-size:18px;flex-shrink:0}
+.tl-ds{border:1px dashed var(--bd2);background:transparent}
+.tl-ds h3{color:var(--mu)}
+.gh{background:none;border:1px solid var(--bd2);border-radius:10px;color:var(--mu);font-size:13px;font-family:inherit;padding:10px 20px;cursor:pointer;width:100%;margin-top:4px}
+
+/* cards */
+.cd{background:var(--sf);border:1px solid var(--bd);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.ch{padding:11px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;justify-content:space-between}
+.ch h2{font-size:14px;font-weight:700}
+.cr{padding:11px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;cursor:pointer;transition:background .1s}
+.cr:last-child{border-bottom:none}
+.cr:active{background:rgba(255,255,255,.03)}
+.rl{flex:1;min-width:0}
+.rt{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.rs{font-size:11px;color:var(--dm);margin-top:3px}
+
+/* ═══ CREW CHECKLIST ═══ */
+.chk-item{background:var(--sf);border:1px solid var(--bd);border-radius:12px;margin-bottom:10px;overflow:hidden;transition:border-color .2s}
+.chk-item.done{border-color:#3ddc6a44;background:#0d1f0d}
+.chk-item.issue{border-color:#ff555544;background:#1a0f0f}
+.chk-top{display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer}
+.chk-tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--bd2);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;background:transparent}
+.chk-tick.ticked{background:var(--gn);border-color:var(--gn)}
+.chk-tick.ticked::after{content:'✓';color:#000;font-size:13px;font-weight:900}
+.chk-tick.has-issue{background:var(--rd-bg);border-color:var(--rd)}
+.chk-tick.has-issue::after{content:'!';color:var(--rd);font-size:13px;font-weight:900}
+.chk-label{flex:1;min-width:0}
+.chk-label h3{font-size:14px;font-weight:700;color:var(--tx)}
+.chk-label p{font-size:11px;color:var(--dm);margin-top:2px}
+.chk-expand{color:var(--fa);font-size:18px;flex-shrink:0;transition:transform .2s}
+.chk-expand.open{transform:rotate(90deg)}
+.chk-body{display:none;padding:0 14px 13px;border-top:1px solid var(--bd)}
+.chk-body.open{display:block}
+.chk-body .fi,.chk-body .fta{margin-top:0}
+.chk-by{font-size:11px;color:var(--dm);margin-bottom:10px;padding-top:11px}
+
+/* tags */
+.ttg{border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border-width:1px;border-style:solid}
+.t-pre{background:#c8a03a22;color:#c8a03a;border-color:#c8a03a44}
+.t-ins{background:#5dbe6e22;color:#5dbe6e;border-color:#5dbe6e44}
+.t-psh{background:#a07ade22;color:#a07ade;border-color:#a07ade44}
+.dtg{border-radius:4px;padding:2px 6px;font-size:10px;font-weight:600;letter-spacing:.05em;border-width:1px;border-style:solid}
+
+/* status badges */
+.bg{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 9px;font-size:11px;font-weight:600;border-width:1px;border-style:solid;white-space:nowrap;flex-shrink:0}
+.bd_{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.b-pe{background:var(--bl-bg);color:#7ca3c8;border-color:#7ca3c844}.b-pe .bd_{background:#7ca3c8}
+.b-pr{background:var(--gn-bg);color:#5dbe6e;border-color:#5dbe6e44}.b-pr .bd_{background:#5dbe6e}
+.b-co{background:#1a2e1a;color:var(--gn);border-color:#3ddc6a44}.b-co .bd_{background:var(--gn)}
+.b-is{background:var(--rd-bg);color:var(--rd);border-color:#ff555544}.b-is .bd_{background:var(--rd)}
+
+/* stats */
+.sg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.st-c{background:var(--sf);border-radius:10px;padding:12px 14px;border-width:1px;border-style:solid}
+.st-c .v{font-size:26px;font-weight:900;line-height:1}
+.st-c .l{font-size:10px;letter-spacing:.1em;text-transform:uppercase;margin-top:4px;opacity:.7}
+
+/* progress */
+.pw{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.pb{background:var(--sf2);border-radius:99px;height:7px;overflow:hidden}
+.pbf{height:100%;background:linear-gradient(90deg,var(--bl),var(--gn));border-radius:99px;transition:width .5s}
+.pbs{display:flex;gap:10px;margin-top:10px}
+.pbi{flex:1}
+.pbi .pl{font-size:9px;color:var(--dm);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pbi .pt{background:var(--sf2);border-radius:99px;height:3px}
+.pbi .pf{height:100%;background:var(--bl);border-radius:99px;transition:width .5s}
+.pbi .pc{font-size:9px;color:var(--mu);margin-top:2px}
+
+/* forms */
+.fg{margin-bottom:13px}
+.fl{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu);margin-bottom:5px;display:block;font-family:monospace}
+.fi,.fs,.fta{width:100%;background:var(--sf2);color:var(--tx);border:1px solid var(--bd2);border-radius:8px;padding:10px 12px;font-size:14px;font-family:inherit;appearance:none;-webkit-appearance:none}
+.fs{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%237ca3c8' fill='none' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:32px}
+.fta{resize:vertical;min-height:72px}
+.fi:focus,.fs:focus,.fta:focus{outline:none;border-color:var(--bl)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* buttons */
+.btn{border:none;border-radius:10px;padding:12px 18px;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit;width:100%;display:flex;align-items:center;justify-content:center;gap:7px;transition:opacity .15s}
+.btn:active{opacity:.8}
+.bp{background:var(--bl);color:#fff}
+.bs{background:var(--sf);border:1px solid var(--bd2);color:var(--mu)}
+.bd2{background:#2a0e0e;color:var(--rd);border:1px solid #5a2a2a}
+.brow{display:flex;gap:10px;margin-top:6px}
+.brow .btn{flex:1}
+
+/* status pills (admin detail) */
+.sp{border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600;cursor:pointer;border-width:1px;border-style:solid;font-family:inherit}
+
+/* detail rows */
+.dr{padding:10px 14px;border-bottom:1px solid var(--bd);display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.dr:last-child{border-bottom:none}
+.dk{font-size:11px;color:var(--dm);letter-spacing:.08em;text-transform:uppercase;white-space:nowrap;flex-shrink:0}
+.dv{font-size:13px;color:#c0d8f0;font-weight:600;text-align:right;word-break:break-word}
+
+/* admin items */
+.ai{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:11px 13px;margin-bottom:8px;display:flex;align-items:center;gap:10px}
+.ai-i{flex:1;min-width:0}
+.ai-i h4{font-size:13px;font-weight:700}
+.ai-i p{font-size:11px;color:var(--mu);margin-top:1px}
+.xb{background:none;border:none;color:var(--dm);font-size:18px;cursor:pointer;padding:4px;flex-shrink:0}
+.xb:active{color:var(--rd)}
+.av{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+.sl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dm);margin-bottom:8px}
+
+/* issues panel */
+.ic{background:#1a0f0f;border:1px solid #5a1a1a;border-radius:12px;overflow:hidden;margin-bottom:12px}
+
+/* show stripe */
+.ss-stripe{width:4px;border-radius:99px;flex-shrink:0;align-self:stretch;min-height:32px}
+
+/* empty */
+.em{text-align:center;padding:32px 16px;color:var(--dm);font-size:13px}
+.ei{font-size:30px;margin-bottom:8px;opacity:.4}
+
+/* crew progress ring at top */
+.prog-ring{display:flex;flex-direction:column;align-items:center;padding:20px 14px 16px;background:var(--sf2);border-bottom:1px solid var(--bd);flex-shrink:0}
+.prog-nums{display:flex;gap:24px;margin-top:12px}
+.prog-num{text-align:center}
+.prog-num .pv{font-size:22px;font-weight:900;line-height:1}
+.prog-num .pl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dm);margin-top:3px}
+
+/* toast */
+#toast{position:fixed;bottom:calc(86px + var(--sb) + 10px);left:50%;transform:translateX(-50%) translateY(14px);background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:9px 18px;font-size:13px;font-weight:600;z-index:9999;opacity:0;transition:all .2s;white-space:nowrap;pointer-events:none;max-width:92vw}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#toast.ok{border-color:#3ddc6a44;color:var(--gn)}
+#toast.er{border-color:#ff555544;color:var(--rd)}
+
+/* modals */
+.mo{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.mo.hid{display:none}
+.md{background:var(--sf);border-radius:18px 18px 0 0;width:100%;max-width:480px;max-height:90vh;overflow-y:auto;padding:16px 16px calc(16px + var(--sb))}
+.md::-webkit-scrollbar{width:0}
+.mh{width:36px;height:4px;background:var(--bd);border-radius:99px;margin:0 auto 13px}
+.mt{font-size:18px;font-weight:800;margin-bottom:16px}
+
+/* loading */
+#ls{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:999}
+#ls.hid{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sp-{width:32px;height:32px;border:3px solid var(--bd);border-top-color:var(--bl);border-radius:50%;animation:spin .8s linear infinite}
+
+/* crew filter tabs */
+.ftabs{display:flex;gap:6px;padding:10px 14px;background:var(--sf2);border-bottom:1px solid var(--bd);flex-shrink:0;overflow-x:auto}
+.ftabs::-webkit-scrollbar{display:none}
+.ftab{border:1px solid var(--bd2);border-radius:99px;padding:5px 12px;font-size:12px;font-weight:600;color:var(--mu);background:none;font-family:inherit;cursor:pointer;white-space:nowrap}
+.ftab.on{background:var(--bl);border-color:var(--bl);color:#fff}
+</style>
+</head>
+<body>
+
+<div id="ls">
+  <div style="width:52px;height:52px;background:linear-gradient(135deg,#1a6aff,#0a3a8a);border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff">ER</div>
+  <div class="sp-"></div>
+  <div style="font-size:12px;color:var(--dm)">Loading…</div>
+</div>
+
+<div id="app">
+
+<!-- ═══ S1: USER SELECT ═══ -->
+<div id="s-users" class="scr">
+  <div class="cs">
+    <div class="bl">ER</div>
+    <h2 class="sh">ER Site Checks</h2>
+    <p class="ss">Who are you?</p>
+    <div id="user-list" style="width:100%"></div>
+    <button class="gh" onclick="showAdminLogin()">⚙ Admin</button>
+  </div>
+</div>
+
+<!-- ═══ S2: SHOW SELECT ═══ -->
+<div id="s-shows" class="scr">
+  <div class="tb">
+    <div class="tb-lg">ER</div>
+    <div class="tb-in"><h1>Select Show</h1><p id="shows-sub">Crew</p></div>
+    <div class="sd" id="sd1"></div>
+    <button class="uc" onclick="goUsers()">← Switch</button>
+  </div>
+  <div class="sf" id="shows-list"></div>
+</div>
+
+<!-- ═══ S3: CREW CHECKLIST ═══ -->
+<div id="s-crew" class="scr">
+  <div class="tb">
+    <button class="tb-bk" onclick="goShows()">‹</button>
+    <div class="tb-in">
+      <h1 id="crew-show-title">Show</h1>
+      <p id="crew-user-sub">User</p>
+    </div>
+    <div class="sd" id="sd2"></div>
+    <button class="uc" onclick="goUsers()">← Out</button>
+  </div>
+  <!-- progress strip -->
+  <div id="crew-progress"></div>
+  <!-- filter tabs -->
+  <div class="ftabs" id="crew-ftabs"></div>
+  <!-- list -->
+  <div class="sc" id="crew-list"></div>
+</div>
+
+<!-- ═══ S4: ADMIN MAIN ═══ -->
+<div id="s-admin" class="scr">
+  <div class="tb">
+    <button class="tb-bk" onclick="goShows()">‹</button>
+    <div class="tb-in">
+      <h1 id="adm-show-title">Show</h1>
+      <p id="adm-show-sub">Admin</p>
+    </div>
+    <div class="sd" id="sd3"></div>
+    <button class="uc" onclick="goUsers()">← Out</button>
+  </div>
+  <div id="tab-dash" style="flex:1;overflow:hidden;display:flex;flex-direction:column">
+    <div class="sc" id="sc-dash"></div>
+  </div>
+  <div id="tab-chks" style="flex:1;overflow:hidden;display:none;flex-direction:column">
+    <div style="padding:9px 13px 0;background:var(--sf2);border-bottom:1px solid var(--bd);display:flex;gap:7px;flex-shrink:0;flex-wrap:wrap">
+      <select id="fl-ty" class="fs" style="flex:1;min-width:90px;padding:7px 28px 7px 9px;font-size:12px" onchange="renderAdmLog()">
+        <option value="">All Types</option>
+      </select>
+      <select id="fl-st" class="fs" style="flex:1;min-width:90px;padding:7px 28px 7px 9px;font-size:12px" onchange="renderAdmLog()">
+        <option value="">All Status</option>
+        <option>Pending</option><option>In Progress</option><option>Complete</option><option>Issue Found</option>
+      </select>
+      <select id="fl-dp" class="fs" style="flex:1;min-width:90px;padding:7px 28px 7px 9px;font-size:12px" onchange="renderAdmLog()">
+        <option value="">All Depts</option>
+      </select>
+    </div>
+    <div class="sc" id="sc-log"></div>
+  </div>
+  <div id="tab-mgmt" style="flex:1;overflow:hidden;display:none;flex-direction:column">
+    <div class="sc" id="sc-mgmt"></div>
+  </div>
+  <div class="bn">
+    <button class="nb on" id="nb-dash" onclick="admTab('dash')"><span class="ni">📊</span><span>Overview</span></button>
+    <button class="nb" id="nb-chks" onclick="admTab('chks')"><span class="ni">✅</span><span>Checks</span></button>
+    <button class="nb" id="nb-new" onclick="openNewCheck()"><span class="ni" style="font-size:26px;color:var(--bl)">＋</span><span style="color:var(--bl)">New</span></button>
+    <button class="nb" id="nb-mgmt" onclick="admTab('mgmt')"><span class="ni">⚙️</span><span>Manage</span></button>
+  </div>
+</div>
+
+</div><!-- #app -->
+<div id="toast"></div>
+
+<!-- MODALS -->
+<div class="mo hid" id="m-form">
+  <div class="md"><div class="mh"></div><h2 class="mt" id="mf-t">Form</h2><div id="mf-b"></div></div>
+</div>
+<div class="mo hid" id="m-detail">
+  <div class="md"><div class="mh"></div><div id="md-b"></div></div>
+</div>
+<!-- crew note/issue modal -->
+<div class="mo hid" id="m-crew">
+  <div class="md">
+    <div class="mh"></div>
+    <h2 class="mt" id="mc-t">Add Note</h2>
+    <input type="hidden" id="mc-id">
+    <div class="fg">
+      <label class="fl">Notes</label>
+      <textarea id="mc-notes" class="fta" placeholder="Any notes about this check…"></textarea>
+    </div>
+    <div class="fg">
+      <label class="fl">Issue</label>
+      <input id="mc-issue" class="fi" placeholder="Describe any issue found…">
+    </div>
+    <div style="margin-bottom:13px">
+      <label class="fl">Mark as</label>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="sp" id="mcs-pend" style="background:var(--bl-bg);color:#7ca3c8;border-color:#7ca3c844" onclick="setCrewStatus('Pending')">Pending</button>
+        <button class="sp" id="mcs-prog" style="background:var(--gn-bg);color:#5dbe6e;border-color:#5dbe6e44;opacity:.45" onclick="setCrewStatus('In Progress')">In Progress</button>
+        <button class="sp" id="mcs-done" style="background:#1a2e1a;color:var(--gn);border-color:#3ddc6a44;opacity:.45" onclick="setCrewStatus('Complete')">Complete</button>
+        <button class="sp" id="mcs-iss" style="background:var(--rd-bg);color:var(--rd);border-color:#ff555544;opacity:.45" onclick="setCrewStatus('Issue Found')">Issue Found</button>
+      </div>
+    </div>
+    <div class="brow">
+      <button class="btn bs" onclick="cm('m-crew')">Cancel</button>
+      <button class="btn bp" onclick="saveCrewUpdate()">Save</button>
+    </div>
+  </div>
+</div>
+<div class="mo hid" id="m-alog">
+  <div class="md">
+    <div class="mh"></div>
+    <h2 class="mt">Admin Access</h2>
+    <div class="fg"><label class="fl">Password</label>
+      <input type="password" class="fi" id="apw" placeholder="Admin password" onkeydown="if(event.key==='Enter')checkPw()">
+    </div>
+    <div style="color:var(--rd);font-size:12px;min-height:14px;margin-bottom:8px" id="apw-err"></div>
+    <div class="brow">
+      <button class="btn bs" onclick="cm('m-alog')">Cancel</button>
+      <button class="btn bp" onclick="checkPw()">Enter</button>
+    </div>
+  </div>
+</div>
+<div class="mo hid" id="m-conf">
+  <div class="md">
+    <div class="mh"></div>
+    <h2 class="mt" id="conf-t">Are you sure?</h2>
+    <p style="color:var(--mu);font-size:13px;margin-bottom:20px" id="conf-b"></p>
+    <div class="brow">
+      <button class="btn bs" onclick="cm('m-conf')">Cancel</button>
+      <button class="btn bd2" id="conf-ok">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Constants ──
+const KEYS={checks:'er4-checks',users:'er4-users',areas:'er4-areas',shows:'er4-shows',depts:'er4-depts',cfg:'er4-cfg'};
+const POLL=5000;
+const JOB_TYPES=['Pre-Installation','Installation','Pre-Show'];
+const STATUSES=['Pending','In Progress','Complete','Issue Found'];
+const AVC=['#1a6aff','#3ddc6a','#f0a030','#a07ade','#ff6b6b','#00bcd4','#ff9f43','#c8a03a','#48dbfb','#e84393'];
+const DPC=['#1a6aff','#3ddc6a','#f0a030','#a07ade','#ff6b6b','#00bcd4','#ff9f43','#c8a03a'];
+const SHC=['#1a3a6a','#1a3a2a','#3a1a2a','#2a1a3a','#3a2a10','#0a2a3a','#2a3a1a','#3a2010'];
+const DD=[
+  {id:'d1',name:'Lasers',color:'#1a6aff'},{id:'d2',name:'Audio',color:'#3ddc6a'},
+  {id:'d3',name:'Lighting',color:'#f0a030'},{id:'d4',name:'Video',color:'#a07ade'},
+  {id:'d5',name:'Rigging',color:'#ff6b6b'},
+];
+const DU=[
+  {id:'u1',name:'Dan W',dept:'d1',color:'#1a6aff'},{id:'u2',name:'Sam T',dept:'d2',color:'#3ddc6a'},
+  {id:'u3',name:'Mike L',dept:'d3',color:'#f0a030'},{id:'u4',name:'Jess R',dept:'d4',color:'#a07ade'},
+  {id:'u5',name:'Callum B',dept:'d5',color:'#ff6b6b'},{id:'u6',name:'Alex P',dept:'d1',color:'#00bcd4'},
+];
+const DA=['Stage Left','Stage Right','FOH','Upstage','Downstage','Roof/Truss','Perimeter','Backstage','FOH Tower','Other'];
+
+let S={checks:[],users:[],areas:[],shows:[],depts:[],cfg:{adminPw:'erproductions'},
+  me:null,isAdmin:false,show:null,
+  crewFilter:'All',crewStatusFilter:'all',
+  admTab:'dash',poll:null,
+  crewEditStatus:null
+};
+
+// ── Storage ──
+async function sg(k){try{const r=await window.storage.get(k,true);return r?JSON.parse(r.value):null}catch{return null}}
+async function ss(k,v){try{await window.storage.set(k,JSON.stringify(v),true)}catch{}}
+
+// ── Boot ──
+async function boot(){
+  const [c,u,a,sh,d,cfg]=await Promise.all([sg(KEYS.checks),sg(KEYS.users),sg(KEYS.areas),sg(KEYS.shows),sg(KEYS.depts),sg(KEYS.cfg)]);
+  S.checks=c||[];S.users=u||DU;S.areas=a||DA;S.shows=sh||[];S.depts=d||DD;S.cfg=cfg||{adminPw:'erproductions'};
+  if(!u)await ss(KEYS.users,S.users);if(!a)await ss(KEYS.areas,S.areas);
+  if(!d)await ss(KEYS.depts,S.depts);if(!cfg)await ss(KEYS.cfg,S.cfg);
+  document.getElementById('ls').classList.add('hid');
+  showScr('s-users');renderUserList();
+}
+
+// ── Screens ──
+function showScr(id){
+  document.querySelectorAll('.scr').forEach(s=>{s.classList.remove('on');s.style.display='none'});
+  const el=document.getElementById(id);el.style.display='flex';el.classList.add('on');
+}
+function goUsers(){
+  stopPoll();S.me=null;S.isAdmin=false;S.show=null;renderUserList();showScr('s-users');
+}
+function goShows(){
+  stopPoll();S.show=null;renderShowsList();showScr('s-shows');
+  startPoll();
+}
+function stopPoll(){if(S.poll){clearInterval(S.poll);S.poll=null}}
+function startPoll(){
+  stopPoll();
+  S.poll=setInterval(async()=>{
+    const [c,sh,u,d]=await Promise.all([sg(KEYS.checks),sg(KEYS.shows),sg(KEYS.users),sg(KEYS.depts)]);
+    if(c)S.checks=c;if(sh)S.shows=sh;if(u)S.users=u;if(d)S.depts=d;
+    setSDs('ok');
+    if(!S.show){renderShowsList();return}
+    if(S.isAdmin){if(S.admTab==='dash')renderAdmDash();if(S.admTab==='chks')renderAdmLog();}
+    else renderCrewList();
+  },POLL);
+}
+function setSDs(st){['sd1','sd2','sd3'].forEach(id=>{const d=document.getElementById(id);if(d)d.className='sd'+(st==='sy'?' sy':st==='er'?' er':'')})}
+
+// ── User screen ──
+function renderUserList(){
+  const el=document.getElementById('user-list');
+  if(!S.users.length){el.innerHTML='<div class="em"><div class="ei">👤</div>No users yet.<br>Tap Admin to add crew.</div>';return}
+  el.innerHTML=S.users.map(u=>{
+    const dept=S.depts.find(d=>d.id===u.dept);
+    return`<button class="tl" onclick="loginAs('${u.id}')">
+      <div class="tl-av" style="background:${u.color}">${ini(u.name)}</div>
+      <div class="tl-in">
+        <h3>${esc(u.name)}</h3>
+        <p>${dept?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:50%;background:${dept.color};display:inline-block"></span>${esc(dept.name)}</span>`:'No department'}</p>
+      </div>
+      <span class="tl-ar">›</span>
+    </button>`;
+  }).join('');
+}
+function loginAs(uid){
+  S.me=S.users.find(x=>x.id===uid);if(!S.me)return;S.isAdmin=false;afterLogin();
+}
+function showAdminLogin(){
+  document.getElementById('apw').value='';document.getElementById('apw-err').textContent='';
+  om('m-alog');setTimeout(()=>document.getElementById('apw').focus(),300);
+}
+function checkPw(){
+  if(document.getElementById('apw').value===S.cfg.adminPw){
+    cm('m-alog');S.me={id:'admin',name:'Admin',dept:null,color:'#ff6b6b'};S.isAdmin=true;afterLogin();
+  }else{document.getElementById('apw-err').textContent='Incorrect password'}
+}
+function afterLogin(){
+  document.getElementById('shows-sub').textContent=S.me.name+(S.isAdmin?' · Admin':'');
+  renderShowsList();showScr('s-shows');startPoll();
+}
+
+// ── Shows screen ──
+function renderShowsList(){
+  const wrap=document.getElementById('shows-list');
+  let html='';
+  if(!S.shows.length){
+    html=`<div class="em" style="margin-top:40px"><div class="ei">🎪</div>No shows yet.${S.isAdmin?'<br>Create one below.':''}</div>`;
+  }else{
+    S.shows.forEach(sh=>{
+      const shc=S.checks.filter(c=>c.showId===sh.id);
+      const done=shc.filter(c=>c.status==='Complete').length;
+      const iss=shc.filter(c=>c.status==='Issue Found').length;
+      html+=`<div style="display:flex;align-items:stretch;gap:0;margin-bottom:9px">
+        <div class="tl" onclick="selectShow('${sh.id}')" style="flex:1;margin-bottom:0;border-radius:12px ${S.isAdmin?'0 0 12px':'12px 12px 12px'}">
+          <div class="ss-stripe" style="background:${sh.color||'#1a3a6a'}"></div>
+          <div class="tl-in">
+            <h3>${esc(sh.name)}</h3>
+            <p>${sh.venue?esc(sh.venue)+' · ':''}${sh.date?fmtDS(sh.date)+' · ':''}${done}/${shc.length} complete${iss?' · ⚠ '+iss+' issue'+(iss!==1?'s':''):''}${sh.client?' · '+esc(sh.client):''}</p>
+          </div>
+          <span class="tl-ar">›</span>
+        </div>
+        ${S.isAdmin?`<button onclick="openCloneShow('${sh.id}')" style="background:var(--sf);border:1px solid var(--bd);border-left:none;border-radius:0 12px 12px 0;padding:0 14px;color:var(--mu);font-size:18px;cursor:pointer;flex-shrink:0" title="Clone show">⎘</button>`:''}
+      </div>`;
+    });
+  }
+  if(S.isAdmin){
+    html+=`<button class="tl tl-ds" onclick="openNewShow()">
+      <div style="width:40px;height:40px;border-radius:10px;background:var(--sf2);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--dm);flex-shrink:0">＋</div>
+      <div class="tl-in"><h3>New Show</h3><p>Admin only</p></div>
+    </button>`;
+  }
+  wrap.innerHTML=html;
+}
+function selectShow(id){
+  S.show=S.shows.find(x=>x.id===id);if(!S.show)return;
+  if(S.isAdmin){
+    document.getElementById('adm-show-title').textContent=S.show.name;
+    document.getElementById('adm-show-sub').textContent=S.show.venue||'ER Productions';
+    populateAdmFilters();admTab('dash');showScr('s-admin');
+  }else{
+    document.getElementById('crew-show-title').textContent=S.show.name;
+    const dept=S.depts.find(d=>d.id===S.me?.dept);
+    document.getElementById('crew-user-sub').textContent=S.me?.name+(dept?' · '+dept.name:'');
+    S.crewFilter='All';S.crewStatusFilter='all';
+    renderCrewFilters();renderCrewList();showScr('s-crew');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  CREW VIEW
+// ══════════════════════════════════════════════════════
+function renderCrewFilters(){
+  const tabs=document.getElementById('crew-ftabs');
+  const types=['All',...JOB_TYPES];
+  tabs.innerHTML=types.map(t=>`<button class="ftab ${S.crewFilter===t?'on':''}" onclick="setCrewFilter('${t}')">${t==='All'?'All Types':t.replace('Pre-','Pre ')}</button>`).join('');
+}
+
+function setCrewFilter(f){S.crewFilter=f;renderCrewFilters();renderCrewList()}
+
+function renderCrewList(){
+  const showC=S.checks.filter(c=>c.showId===S.show?.id);
+  // filter by type
+  const filtered=S.crewFilter==='All'?showC:showC.filter(c=>c.jobType===S.crewFilter);
+
+  const total=showC.length;
+  const done=showC.filter(c=>c.status==='Complete').length;
+  const iss=showC.filter(c=>c.status==='Issue Found').length;
+  const pct=total?Math.round((done/total)*100):0;
+
+  // progress strip
+  document.getElementById('crew-progress').innerHTML=`
+    <div style="padding:12px 14px;background:var(--sf2);border-bottom:1px solid var(--bd)">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+        <span style="font-size:11px;color:var(--mu);letter-spacing:.06em;text-transform:uppercase">Progress</span>
+        <span style="font-size:12px;font-weight:700;color:var(--gn)">${pct}% complete</span>
+      </div>
+      <div class="pb"><div class="pbf" style="width:${pct}%"></div></div>
+      <div style="display:flex;justify-content:space-around;margin-top:10px">
+        <div style="text-align:center"><div style="font-size:20px;font-weight:900;color:#7bc8ff">${total}</div><div style="font-size:10px;color:var(--dm);text-transform:uppercase;letter-spacing:.08em">Total</div></div>
+        <div style="text-align:center"><div style="font-size:20px;font-weight:900;color:var(--gn)">${done}</div><div style="font-size:10px;color:var(--dm);text-transform:uppercase;letter-spacing:.08em">Done</div></div>
+        <div style="text-align:center"><div style="font-size:20px;font-weight:900;color:var(--am)">${total-done-iss}</div><div style="font-size:10px;color:var(--dm);text-transform:uppercase;letter-spacing:.08em">Pending</div></div>
+        <div style="text-align:center"><div style="font-size:20px;font-weight:900;color:var(--rd)">${iss}</div><div style="font-size:10px;color:var(--dm);text-transform:uppercase;letter-spacing:.08em">Issues</div></div>
+      </div>
+    </div>`;
+
+  const list=document.getElementById('crew-list');
+  if(!filtered.length){list.innerHTML='<div class="em"><div class="ei">📋</div>No checks in this category.</div>';return}
+
+  list.innerHTML=filtered.map(ch=>{
+    const isDone=ch.status==='Complete';
+    const hasIss=ch.status==='Issue Found';
+    const dept=ch.dept?S.depts.find(d=>d.id===ch.dept):null;
+    const installedByMe=ch.installedBy===S.me?.name;
+    // crew response for this check (stored in ch.crewData keyed by user name)
+    const myData=ch.crewData?.[S.me?.name]||{};
+    const myStatus=myData.status||null;
+    const myDone=myStatus==='Complete';
+    const myIss=myStatus==='Issue Found';
+
+    return`<div class="chk-item ${myDone?'done':''} ${myIss?'issue':''}" id="ci-${ch.id}">
+      <div class="chk-top" onclick="toggleChkItem('${ch.id}')">
+        <div class="chk-tick ${myDone?'ticked':''} ${myIss?'has-issue':''}" id="ct-${ch.id}"></div>
+        <div class="chk-label">
+          <h3>${esc(ch.area)}</h3>
+          <p>${ttag(ch.jobType)}${dept?` <span class="dtg" style="background:${dept.color}22;color:${dept.color};border-color:${dept.color}44">${esc(dept.name)}</span>`:''}</p>
+        </div>
+        <span class="chk-expand" id="ce-${ch.id}">›</span>
+      </div>
+      <div class="chk-body" id="cb-${ch.id}">
+        <div class="chk-by">Installed by: <strong>${esc(ch.installedBy)||'—'}</strong></div>
+        ${ch.description?`<div style="font-size:12px;color:var(--mu);margin-bottom:10px;padding:8px 10px;background:var(--sf2);border-radius:7px;border-left:3px solid var(--bl)">${esc(ch.description)}</div>`:''}
+        ${myData.notes?`<div style="font-size:12px;color:var(--mu);margin-bottom:8px"><span style="color:var(--dm);text-transform:uppercase;font-size:10px;letter-spacing:.08em">Your notes</span><br>${esc(myData.notes)}</div>`:''}
+        ${myData.issue?`<div style="font-size:12px;color:var(--rd);margin-bottom:8px"><span style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#ff7777">Issue</span><br>${esc(myData.issue)}</div>`:''}
+        <button class="btn bp" style="margin-top:4px;font-size:13px;padding:10px" onclick="openCrewUpdate('${ch.id}');event.stopPropagation()">
+          ${myStatus?`Update — ${myStatus}`:'Mark / Add Notes'}
+        </button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleChkItem(id){
+  const body=document.getElementById('cb-'+id);
+  const exp=document.getElementById('ce-'+id);
+  const open=body.classList.contains('open');
+  // close all others
+  document.querySelectorAll('.chk-body').forEach(b=>b.classList.remove('open'));
+  document.querySelectorAll('.chk-expand').forEach(e=>e.classList.remove('open'));
+  if(!open){body.classList.add('open');exp.classList.add('open')}
+}
+
+// Crew update modal
+let crewEditStatus='Pending';
+function openCrewUpdate(id){
+  const ch=S.checks.find(x=>x.id===id);if(!ch)return;
+  const myData=ch.crewData?.[S.me?.name]||{};
+  document.getElementById('mc-id').value=id;
+  document.getElementById('mc-t').textContent=esc(ch.area);
+  document.getElementById('mc-notes').value=myData.notes||'';
+  document.getElementById('mc-issue').value=myData.issue||'';
+  crewEditStatus=myData.status||'Pending';
+  updateCrewStatusBtns(crewEditStatus);
+  om('m-crew');
+}
+function setCrewStatus(s){crewEditStatus=s;updateCrewStatusBtns(s)}
+function updateCrewStatusBtns(active){
+  const map={
+    'Pending':'mcs-pend','In Progress':'mcs-prog','Complete':'mcs-done','Issue Found':'mcs-iss'
+  };
+  Object.entries(map).forEach(([s,bid])=>{
+    const b=document.getElementById(bid);if(b)b.style.opacity=s===active?'1':'0.4';
+  });
+}
+async function saveCrewUpdate(){
+  const id=document.getElementById('mc-id').value;
+  const notes=document.getElementById('mc-notes').value.trim();
+  const issue=document.getElementById('mc-issue').value.trim();
+  setSDs('sy');
+  const fresh=await sg(KEYS.checks)||[];
+  const next=fresh.map(c=>{
+    if(c.id!==id)return c;
+    const crewData={...(c.crewData||{})};
+    crewData[S.me.name]={status:crewEditStatus,notes,issue,updatedAt:new Date().toISOString()};
+    // derive overall check status: if anyone flagged issue => Issue Found, if all done => Complete, else most advanced
+    const responses=Object.values(crewData);
+    let overallStatus='Pending';
+    if(responses.some(r=>r.status==='Issue Found'))overallStatus='Issue Found';
+    else if(responses.every(r=>r.status==='Complete'))overallStatus='Complete';
+    else if(responses.some(r=>r.status==='Complete'||r.status==='In Progress'))overallStatus='In Progress';
+    return{...c,crewData,status:overallStatus,installedBy:c.installedBy||S.me.name};
+  });
+  S.checks=next;await ss(KEYS.checks,next);setSDs('ok');
+  cm('m-crew');toast('Saved','ok');renderCrewList();
+}
+
+// ══════════════════════════════════════════════════════
+//  ADMIN VIEW
+// ══════════════════════════════════════════════════════
+function admTab(t){
+  S.admTab=t;
+  ['dash','chks','mgmt'].forEach(x=>{
+    document.getElementById('tab-'+x).style.display=x===t?'flex':'none';
+    const b=document.getElementById('nb-'+x);if(b)b.classList.toggle('on',x===t);
+  });
+  document.getElementById('nb-new').classList.remove('on');
+  if(t==='dash')renderAdmDash();if(t==='chks')renderAdmLog();if(t==='mgmt')renderMgmt();
+}
+
+function showChks(){return S.checks.filter(c=>c.showId===S.show?.id)}
+
+function renderAdmDash(){
+  const c=showChks();
+  const total=c.length,done=c.filter(x=>x.status==='Complete').length;
+  const iss=c.filter(x=>x.status==='Issue Found').length;
+  const pend=c.filter(x=>x.status==='Pending'||x.status==='In Progress').length;
+  const out=c.filter(x=>x.status!=='Complete');
+  const pct=total?Math.round((done/total)*100):0;
+
+  const deptBreak=S.depts.map(d=>{
+    const dc=c.filter(x=>x.dept===d.id);
+    return{...d,total:dc.length,done:dc.filter(x=>x.status==='Complete').length,issues:dc.filter(x=>x.status==='Issue Found').length};
+  }).filter(d=>d.total>0);
+
+  let html=`<div style="margin-bottom:13px">
+    <div style="font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dm);margin-bottom:2px">${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'2-digit',month:'long'})}</div>
+    <div style="font-size:19px;font-weight:800">${esc(S.show?.name||'')} — Overview</div>
+    ${S.show?.venue?`<div style="font-size:12px;color:var(--dm);margin-top:2px">${esc(S.show.venue)}</div>`:''}
+  </div>
+  <div class="sg">
+    <div class="st-c" style="border-color:#7bc8ff33"><div class="v" style="color:#7bc8ff">${total}</div><div class="l" style="color:var(--mu)">Total</div></div>
+    <div class="st-c" style="border-color:#3ddc6a33"><div class="v" style="color:var(--gn)">${done}</div><div class="l" style="color:var(--mu)">Complete</div></div>
+    <div class="st-c" style="border-color:#f0a03033"><div class="v" style="color:var(--am)">${pend}</div><div class="l" style="color:var(--mu)">Outstanding</div></div>
+    <div class="st-c" style="border-color:#ff555533"><div class="v" style="color:var(--rd)">${iss}</div><div class="l" style="color:var(--mu)">Issues</div></div>
+  </div>
+  <div class="pw">
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+      <span style="font-size:11px;color:var(--mu);letter-spacing:.06em;text-transform:uppercase">Overall</span>
+      <span style="font-size:12px;font-weight:700;color:var(--gn)">${pct}%</span>
+    </div>
+    <div class="pb"><div class="pbf" style="width:${pct}%"></div></div>
+    <div class="pbs">${JOB_TYPES.map(t=>{const tc=c.filter(x=>x.jobType===t);const td=tc.filter(x=>x.status==='Complete').length;return`<div class="pbi"><div class="pl">${t.replace('Pre-','Pre ')}</div><div class="pt"><div class="pf" style="width:${tc.length?Math.round((td/tc.length)*100):0}%"></div></div><div class="pc">${td}/${tc.length}</div></div>`;}).join('')}
+    </div>
+  </div>`;
+
+  if(deptBreak.length){
+    html+=`<div class="cd"><div class="ch"><h2>By Department</h2></div>`;
+    deptBreak.forEach(d=>{
+      const dp=d.total?Math.round((d.done/d.total)*100):0;
+      html+=`<div style="padding:10px 14px;border-bottom:1px solid var(--bd)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:5px">
+          <div style="display:flex;align-items:center;gap:7px">
+            <span style="width:9px;height:9px;border-radius:50%;background:${d.color};display:inline-block"></span>
+            <span style="font-size:13px;font-weight:700">${esc(d.name)}</span>
+            ${d.issues?`<span style="font-size:11px;color:var(--rd)">⚠ ${d.issues}</span>`:''}
+          </div>
+          <span style="font-size:11px;color:var(--mu)">${d.done}/${d.total}</span>
+        </div>
+        <div class="pb" style="height:4px"><div class="pbf" style="width:${dp}%;background:${d.color}"></div></div>
+      </div>`;
+    });
+    html+=`</div>`;
+  }
+
+  html+=`<div class="cd"><div class="ch"><h2>Outstanding</h2><span style="background:#ff555522;color:var(--rd);border-radius:99px;padding:2px 9px;font-size:11px;font-weight:700">${out.length}</span></div>`;
+  if(!out.length)html+=`<div class="em" style="padding:20px 0"><div class="ei">✓</div>All complete</div>`;
+  else out.forEach(ch=>{html+=admRow(ch)});
+  html+=`</div>`;
+
+  const issL=c.filter(x=>x.status==='Issue Found');
+  if(issL.length){
+    html+=`<div class="ic"><div style="padding:10px 14px;border-bottom:1px solid #3a1a1a;display:flex;align-items:center;gap:6px"><span style="color:var(--rd)">⚠</span><span style="font-weight:700;font-size:13px;color:#ff9999">Active Issues</span></div>`;
+    issL.forEach(ch=>{
+      // collect all issues from crew responses
+      const crewIssues=Object.entries(ch.crewData||{}).filter(([,v])=>v.issue).map(([k,v])=>`${k}: ${v.issue}`).join('; ');
+      html+=`<div class="cr" onclick="admDetail('${ch.id}')"><div class="rl"><div class="rt">${esc(ch.area)} ${ttag(ch.jobType)}</div><div class="rs" style="color:#ff7777">${esc(crewIssues||ch.issue||'Issue flagged')}</div></div><span style="color:var(--fa)">›</span></div>`;
+    });
+    html+=`</div>`;
+  }
+  document.getElementById('sc-dash').innerHTML=html;
+}
+
+function admRow(ch){
+  return`<div class="cr" onclick="admDetail('${ch.id}')"><div class="rl"><div class="rt">${esc(ch.area)} ${ttag(ch.jobType)} ${dTag(ch)}</div><div class="rs">${esc(ch.installedBy)||'Not started'} · ${fmtTime(ch.createdAt)}</div></div>${bhtml(ch.status)}</div>`;
+}
+
+function populateAdmFilters(){
+  const ts=document.getElementById('fl-ty');if(ts)ts.innerHTML='<option value="">All Types</option>'+JOB_TYPES.map(t=>`<option>${t}</option>`).join('');
+  const ds=document.getElementById('fl-dp');if(ds)ds.innerHTML='<option value="">All Depts</option>'+S.depts.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('');
+}
+
+function renderAdmLog(){
+  const ft=document.getElementById('fl-ty')?.value||'';
+  const fs=document.getElementById('fl-st')?.value||'';
+  const fd=document.getElementById('fl-dp')?.value||'';
+  const fil=showChks().filter(c=>(!ft||c.jobType===ft)&&(!fs||c.status===fs)&&(!fd||c.dept===fd));
+  let html='';
+  if(!fil.length)html='<div class="em"><div class="ei">📋</div>No checks match.</div>';
+  else fil.forEach(ch=>{
+    html+=`<div class="cd" style="cursor:pointer;margin-bottom:9px" onclick="admDetail('${ch.id}')">
+      <div style="padding:11px 13px">
+        <div style="display:flex;align-items:center;gap:7px;margin-bottom:5px;flex-wrap:wrap">
+          <span style="font-family:monospace;font-size:10px;color:var(--fa)">${ch.id}</span>
+          ${ttag(ch.jobType)} ${dTag(ch)} ${bhtml(ch.status)}
+        </div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:3px">${esc(ch.area)}</div>
+        <div style="font-size:11px;color:var(--dm)">
+          Installed: ${esc(ch.installedBy)||'Not started'}
+          <span style="float:right;color:var(--fa)">${fmtDate(ch.createdAt)} ${fmtTime(ch.createdAt)}</span>
+        </div>
+        ${ch.description?`<div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(ch.description)}</div>`:''}
+      </div>
+    </div>`;
+  });
+  document.getElementById('sc-log').innerHTML=html;
+}
+
+function admDetail(id){
+  const ch=S.checks.find(x=>x.id===id);if(!ch)return;
+  const dept=ch.dept?S.depts.find(d=>d.id===ch.dept):null;
+  // build crew responses section
+  const crewEntries=Object.entries(ch.crewData||{});
+  let crewHtml='';
+  if(crewEntries.length){
+    crewHtml=`<div class="cd" style="margin-bottom:10px"><div class="ch"><h2>Crew Responses</h2></div>`;
+    crewEntries.forEach(([name,data])=>{
+      crewHtml+=`<div class="cr" style="cursor:default;flex-direction:column;align-items:flex-start;gap:4px">
+        <div style="display:flex;align-items:center;gap:8px;width:100%">
+          <span style="font-size:13px;font-weight:700">${esc(name)}</span>
+          ${bhtml(data.status||'Pending')}
+        </div>
+        ${data.notes?`<div style="font-size:11px;color:var(--mu)">${esc(data.notes)}</div>`:''}
+        ${data.issue?`<div style="font-size:11px;color:var(--rd)">⚠ ${esc(data.issue)}</div>`:''}
+      </div>`;
+    });
+    crewHtml+=`</div>`;
+  }
+
+  document.getElementById('md-b').innerHTML=`
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:13px;gap:10px">
+      <div><div style="font-family:monospace;font-size:10px;color:var(--fa);margin-bottom:2px">${ch.id}</div>
+      <div style="font-size:19px;font-weight:800">${esc(ch.area)}</div></div>
+      ${bhtml(ch.status)}
+    </div>
+    <div class="cd" style="margin-bottom:10px">
+      <div style="padding:9px 13px;border-bottom:1px solid var(--bd);display:flex;gap:7px;flex-wrap:wrap">
+        ${ttag(ch.jobType)} ${dept?`<span class="dtg" style="background:${dept.color}22;color:${dept.color};border-color:${dept.color}44">${esc(dept.name)}</span>`:''}
+      </div>
+      <div class="dr"><span class="dk">Area</span><span class="dv">${esc(ch.area)}</span></div>
+      <div class="dr"><span class="dk">Installed By</span><span class="dv">${esc(ch.installedBy)||'—'}</span></div>
+      <div class="dr"><span class="dk">Created</span><span class="dv">${fmtDate(ch.createdAt)} · ${fmtTime(ch.createdAt)}</span></div>
+      ${ch.description?`<div class="dr"><span class="dk">Description</span><span class="dv" style="font-weight:400;color:var(--mu)">${esc(ch.description)}</span></div>`:''}
+    </div>
+    ${crewHtml}
+    <div class="cd" style="margin-bottom:10px">
+      <div class="ch"><h2>Override Status</h2></div>
+      <div style="padding:11px 13px;display:flex;flex-wrap:wrap;gap:8px">
+        ${STATUSES.map(s=>`<button class="sp" style="${spSt(s,ch.status===s)}" onclick="admOverrideStatus('${id}','${s}')">${s}</button>`).join('')}
+      </div>
+    </div>
+    <div class="brow">
+      <button class="btn bs" onclick="openEditCheck('${id}')">Edit</button>
+      <button class="btn bd2" onclick="confirmDelCheck('${id}')">Delete</button>
+    </div>
+    <button class="btn bs" style="margin-top:9px" onclick="cm('m-detail')">Close</button>`;
+  om('m-detail');
+}
+
+async function admOverrideStatus(id,status){
+  setSDs('sy');
+  const fresh=await sg(KEYS.checks)||[];
+  const next=fresh.map(c=>c.id===id?{...c,status}:c);
+  S.checks=next;await ss(KEYS.checks,next);setSDs('ok');
+  toast('Status updated','ok');cm('m-detail');setTimeout(()=>admDetail(id),40);
+  if(S.admTab==='dash')renderAdmDash();if(S.admTab==='chks')renderAdmLog();
+}
+
+// ── Admin Check CRUD ──
+function checkFH(ch){
+  const areaOpts=S.areas.map(a=>`<option ${ch&&ch.area===a?'selected':''}>${esc(a)}</option>`).join('');
+  const deptOpts=`<option value="" ${ch&&!ch.dept?'selected':''}>— No Department —</option>`+S.depts.map(d=>`<option value="${d.id}" ${ch&&ch.dept===d.id?'selected':''}>${esc(d.name)}</option>`).join('');
+  return`
+    ${ch?`<input type="hidden" id="f-eid" value="${ch.id}">`:''}
+    <div class="fg"><label class="fl">Job Type</label>
+      <select id="f-type" class="fs">${JOB_TYPES.map(t=>`<option ${ch&&ch.jobType===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="fg"><label class="fl">Department</label><select id="f-dept" class="fs">${deptOpts}</select></div>
+    <div class="fg"><label class="fl">Installation Area</label><select id="f-area" class="fs">${areaOpts}</select></div>
+    <div class="fg"><label class="fl">Description / Instructions</label>
+      <textarea id="f-desc" class="fta" placeholder="What needs to be checked or done…">${ch?esc(ch.description||''):''}</textarea></div>
+    <div class="brow" style="margin-top:8px">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bp" onclick="${ch?'saveEditCheck()':'saveNewCheck()'}">
+        ${ch?'Save Changes':'Add Check'}
+      </button>
+    </div>`;
+}
+function openNewCheck(){openFM('New Check',checkFH(null))}
+async function saveNewCheck(){
+  const ch={
+    id:'CHK-'+Date.now().toString(36).toUpperCase(),
+    showId:S.show.id,
+    jobType:document.getElementById('f-type').value,
+    dept:document.getElementById('f-dept').value||null,
+    area:document.getElementById('f-area').value,
+    description:document.getElementById('f-desc').value.trim(),
+    installedBy:'',status:'Pending',crewData:{},
+    createdAt:new Date().toISOString(),
+  };
+  setSDs('sy');const fresh=await sg(KEYS.checks)||[];
+  const next=[ch,...fresh];S.checks=next;await ss(KEYS.checks,next);setSDs('ok');
+  cm('m-form');toast('Check added','ok');
+  if(S.admTab==='dash')renderAdmDash();if(S.admTab==='chks')renderAdmLog();
+}
+function openEditCheck(id){
+  const ch=S.checks.find(x=>x.id===id);if(!ch)return;cm('m-detail');openFM('Edit Check',checkFH(ch));
+}
+async function saveEditCheck(){
+  const id=document.getElementById('f-eid').value;
+  setSDs('sy');const fresh=await sg(KEYS.checks)||[];
+  const next=fresh.map(c=>c.id===id?{...c,
+    jobType:document.getElementById('f-type').value,
+    dept:document.getElementById('f-dept').value||null,
+    area:document.getElementById('f-area').value,
+    description:document.getElementById('f-desc').value.trim()}:c);
+  S.checks=next;await ss(KEYS.checks,next);setSDs('ok');
+  cm('m-form');toast('Updated','ok');
+  if(S.admTab==='dash')renderAdmDash();if(S.admTab==='chks')renderAdmLog();
+}
+function confirmDelCheck(id){
+  cm('m-detail');const ch=S.checks.find(x=>x.id===id);
+  openConf(`Delete check for ${ch?.area||'this'}?`,'Cannot be undone.',async()=>{
+    S.checks=S.checks.filter(c=>c.id!==id);await ss(KEYS.checks,S.checks);
+    toast('Deleted','ok');if(S.admTab==='dash')renderAdmDash();if(S.admTab==='chks')renderAdmLog();
+  });
+}
+
+// ── Manage tab ──
+function renderMgmt(){
+  let html=`<div style="margin-bottom:13px"><div style="font-size:19px;font-weight:800">Manage</div></div>`;
+
+  // Shows
+  html+=`<div style="margin-bottom:18px"><div class="sl">Shows</div>
+    ${S.shows.map(sh=>{
+      const shc=S.checks.filter(c=>c.showId===sh.id);
+      return`<div class="ai">
+        <div style="width:4px;border-radius:99px;align-self:stretch;background:${sh.color||'#1a3a6a'};flex-shrink:0"></div>
+        <div class="ai-i"><h4>${esc(sh.name)}</h4><p>${sh.venue?esc(sh.venue):'No venue'}${sh.date?' · '+fmtDS(sh.date):''}${shc.length?' · '+shc.length+' check'+(shc.length!==1?'s':''):''}</p></div>
+        <button class="xb" onclick="openCloneShow('${sh.id}')" style="font-size:15px;color:var(--mu)" title="Clone">⎘</button>
+        <button class="xb" onclick="openEditShow('${sh.id}')" style="font-size:14px;color:var(--mu)" title="Edit">✎</button>
+        <button class="xb" onclick="confirmDelShow('${sh.id}')" title="Delete">✕</button>
+      </div>`;
+    }).join('')}
+    <button class="btn bs" style="margin-top:4px" onclick="openNewShow()">+ New Show</button>
+  </div>`;
+
+  // Departments
+  html+=`<div style="margin-bottom:18px"><div class="sl">Departments</div>
+    ${S.depts.map(d=>`<div class="ai">
+      <div style="width:24px;height:24px;border-radius:50%;background:${d.color};flex-shrink:0"></div>
+      <div class="ai-i"><h4>${esc(d.name)}</h4><p>${S.users.filter(u=>u.dept===d.id).length} member(s)</p></div>
+      <button class="xb" onclick="confirmDelDept('${d.id}')">✕</button>
+    </div>`).join('')}
+    <button class="btn bs" style="margin-top:4px" onclick="openAddDept()">+ Add Department</button>
+  </div>`;
+
+  // Crew
+  html+=`<div style="margin-bottom:18px"><div class="sl">Crew Members</div>
+    ${S.users.map(u=>{const dept=S.depts.find(d=>d.id===u.dept);return`<div class="ai">
+      <div class="av" style="background:${u.color}">${ini(u.name)}</div>
+      <div class="ai-i"><h4>${esc(u.name)}</h4><p>${dept?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:7px;height:7px;border-radius:50%;background:${dept.color};display:inline-block"></span>${esc(dept.name)}</span>`:'No dept'}</p></div>
+      <button class="xb" onclick="openEditUser('${u.id}')" style="font-size:14px;color:var(--mu)">✎</button>
+      <button class="xb" onclick="confirmDelUser('${u.id}')">✕</button>
+    </div>`;}).join('')}
+    <button class="btn bs" style="margin-top:4px" onclick="openAddUser()">+ Add Crew Member</button>
+  </div>`;
+
+  // Areas
+  html+=`<div style="margin-bottom:18px"><div class="sl">Installation Areas</div>
+    ${S.areas.map((a,i)=>`<div class="ai"><div class="ai-i"><h4>${esc(a)}</h4></div><button class="xb" onclick="confirmDelArea(${i})">✕</button></div>`).join('')}
+    <button class="btn bs" style="margin-top:4px" onclick="openAddArea()">+ Add Area</button>
+  </div>`;
+
+  // Settings
+  html+=`<div style="margin-bottom:18px"><div class="sl">Settings</div>
+    <div class="cd">
+      <div class="cr" onclick="openChangePw()"><div class="rl"><div class="rt">Change Admin Password</div></div><span style="color:var(--fa)">›</span></div>
+      <div class="cr" onclick="confirmClearShow()"><div class="rl"><div class="rt" style="color:var(--rd)">Clear This Show's Checks</div></div><span style="color:var(--fa)">›</span></div>
+    </div>
+  </div>`;
+
+  document.getElementById('sc-mgmt').innerHTML=html;
+}
+
+// ── Shows CRUD ──
+function showFH(sh){
+  return`
+    ${sh?`<input type="hidden" id="f-seid" value="${sh.id}">`:''}
+    <div class="fg"><label class="fl">Show Name</label><input id="f-sname" class="fi" value="${sh?esc(sh.name):''}" placeholder="e.g. Summer Festival 2026"></div>
+    <div class="fg"><label class="fl">Client / Promoter</label><input id="f-scli" class="fi" value="${sh?esc(sh.client||''):''}" placeholder="e.g. Live Nation"></div>
+    <div class="fg"><label class="fl">Venue</label><input id="f-sven" class="fi" value="${sh?esc(sh.venue||''):''}" placeholder="e.g. Hyde Park, London"></div>
+    <div class="fg"><label class="fl">Date</label><input id="f-sdate" class="fi" type="date" value="${sh?sh.date||'':''}"></div>
+    <div class="fg"><label class="fl">Colour</label>
+      <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:4px">
+        ${SHC.map(c=>`<button onclick="sSC(this,'${c}')" data-sc="${c}" style="width:30px;height:30px;border-radius:7px;background:${c};border:2px solid ${sh&&sh.color===c||(!sh&&c===SHC[0])?'#fff':'transparent'};cursor:pointer"></button>`).join('')}
+      </div>
+      <input type="hidden" id="f-scol" value="${sh?sh.color||SHC[0]:SHC[0]}">
+    </div>
+    <div class="brow" style="margin-top:14px">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bp" onclick="${sh?'updateShow()':'saveShow()'}">
+        ${sh?'Save Changes':'Create Show'}
+      </button>
+    </div>`;
+}
+function openNewShow(){openFM('New Show',showFH(null))}
+function openEditShow(id){const sh=S.shows.find(x=>x.id===id);if(sh)openFM('Edit Show',showFH(sh))}
+function sSC(btn,c){document.querySelectorAll('[data-sc]').forEach(b=>b.style.borderColor='transparent');btn.style.borderColor='#fff';document.getElementById('f-scol').value=c}
+async function saveShow(){
+  const name=document.getElementById('f-sname').value.trim();if(!name){toast('Enter a show name','er');return}
+  const sh={id:'sh'+Date.now(),name,client:document.getElementById('f-scli').value.trim(),venue:document.getElementById('f-sven').value.trim(),date:document.getElementById('f-sdate').value,color:document.getElementById('f-scol').value};
+  S.shows=[...S.shows,sh];await ss(KEYS.shows,S.shows);cm('m-form');toast(name+' created','ok');renderShowsList();renderMgmt();
+}
+async function updateShow(){
+  const id=document.getElementById('f-seid').value;
+  S.shows=S.shows.map(sh=>sh.id===id?{...sh,name:document.getElementById('f-sname').value.trim(),client:document.getElementById('f-scli').value.trim(),venue:document.getElementById('f-sven').value.trim(),date:document.getElementById('f-sdate').value,color:document.getElementById('f-scol').value}:sh);
+  await ss(KEYS.shows,S.shows);cm('m-form');toast('Updated','ok');renderShowsList();renderMgmt();
+  if(S.show?.id===id){S.show=S.shows.find(x=>x.id===id);document.getElementById('adm-show-title').textContent=S.show.name;document.getElementById('adm-show-sub').textContent=S.show.venue||'ER Productions';}
+}
+function confirmDelShow(id){
+  const sh=S.shows.find(x=>x.id===id);
+  openConf(`Delete "${sh?.name}"?`,'All checks for this show will be deleted.',async()=>{
+    S.shows=S.shows.filter(x=>x.id!==id);S.checks=S.checks.filter(c=>c.showId!==id);
+    await ss(KEYS.shows,S.shows);await ss(KEYS.checks,S.checks);toast('Deleted','ok');renderShowsList();renderMgmt();
+  });
+}
+
+function openCloneShow(id){
+  const src=S.shows.find(x=>x.id===id);if(!src)return;
+  const srcChecks=S.checks.filter(c=>c.showId===id);
+  openFM('Clone Show',`
+    <input type="hidden" id="f-clone-src" value="${id}">
+    <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-bottom:14px">
+      <div style="font-size:11px;color:var(--dm);letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">Cloning from</div>
+      <div style="font-size:13px;font-weight:700;color:var(--tx)">${esc(src.name)}</div>
+      <div style="font-size:11px;color:var(--mu);margin-top:2px">${srcChecks.length} check${srcChecks.length!==1?'s':''} will be copied · all responses reset</div>
+    </div>
+    <div class="fg"><label class="fl">New Show Name</label>
+      <input id="f-cname" class="fi" value="${esc(src.name)}" placeholder="e.g. ${esc(src.name)} — Manchester"></div>
+    <div class="fg"><label class="fl">New Venue / Location</label>
+      <input id="f-cven" class="fi" placeholder="e.g. Manchester Arena" value="${esc(src.venue||'')}"></div>
+    <div class="fg"><label class="fl">New Date</label>
+      <input id="f-cdate" class="fi" type="date" value="${src.date||''}"></div>
+    <div class="fg"><label class="fl">Client / Promoter</label>
+      <input id="f-ccli" class="fi" value="${esc(src.client||'')}"></div>
+    <div style="background:var(--bl-bg);border:1px solid #1a6aff44;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:12px;color:var(--mu)">
+      ✓ Checks, departments and structure copied<br>
+      ✓ All crew responses cleared — fresh start<br>
+      ✓ Show colour and settings carried over
+    </div>
+    <div class="brow" style="margin-top:4px">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bp" onclick="saveCloneShow()">Clone Show</button>
+    </div>`);
+}
+
+async function saveCloneShow(){
+  const srcId=document.getElementById('f-clone-src').value;
+  const name=document.getElementById('f-cname').value.trim();
+  if(!name){toast('Enter a show name','er');return}
+  const src=S.shows.find(x=>x.id===srcId);if(!src)return;
+
+  // Create new show inheriting colour, client (overridable)
+  const newId='sh'+Date.now();
+  const newShow={
+    id:newId,
+    name,
+    venue:document.getElementById('f-cven').value.trim(),
+    date:document.getElementById('f-cdate').value,
+    client:document.getElementById('f-ccli').value.trim(),
+    color:src.color,
+    clonedFrom:srcId,
+  };
+
+  // Clone all checks from source show — reset crew data and status
+  const srcChecks=S.checks.filter(c=>c.showId===srcId);
+  const newChecks=srcChecks.map(c=>({
+    ...c,
+    id:'CHK-'+Date.now().toString(36).toUpperCase()+Math.random().toString(36).substr(2,3).toUpperCase(),
+    showId:newId,
+    status:'Pending',
+    installedBy:'',
+    crewData:{},
+    createdAt:new Date().toISOString(),
+  }));
+
+  S.shows=[...S.shows,newShow];
+  S.checks=[...S.checks,...newChecks];
+  await ss(KEYS.shows,S.shows);
+  await ss(KEYS.checks,S.checks);
+  cm('m-form');
+  toast(`${name} created with ${newChecks.length} check${newChecks.length!==1?'s':''}!`,'ok');
+  renderShowsList();
+  renderMgmt();
+}
+
+// ── Depts ──
+function openAddDept(){
+  openFM('New Department',`
+    <div class="fg"><label class="fl">Name</label><input id="f-dname" class="fi" placeholder="e.g. Pyrotechnics" onkeydown="if(event.key==='Enter')saveDept()"></div>
+    <div class="fg"><label class="fl">Colour</label>
+      <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:4px">
+        ${DPC.map((c,i)=>`<button onclick="sDC(this,'${c}')" data-dc="${c}" style="width:30px;height:30px;border-radius:50%;background:${c};border:2px solid ${i===0?'#fff':'transparent'};cursor:pointer"></button>`).join('')}
+      </div>
+      <input type="hidden" id="f-dcol" value="${DPC[0]}">
+    </div>
+    <div class="brow" style="margin-top:14px">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bp" onclick="saveDept()">Add Department</button>
+    </div>`);
+  setTimeout(()=>document.getElementById('f-dname')?.focus(),300);
+}
+function sDC(btn,c){document.querySelectorAll('[data-dc]').forEach(b=>b.style.borderColor='transparent');btn.style.borderColor='#fff';document.getElementById('f-dcol').value=c}
+async function saveDept(){
+  const name=document.getElementById('f-dname').value.trim();if(!name){toast('Enter a name','er');return}
+  S.depts=[...S.depts,{id:'d'+Date.now(),name,color:document.getElementById('f-dcol').value}];
+  await ss(KEYS.depts,S.depts);cm('m-form');toast(name+' added','ok');renderMgmt();renderUserList();
+}
+function confirmDelDept(id){
+  const d=S.depts.find(x=>x.id===id);
+  openConf(`Delete "${d?.name}"?`,'Users in this dept will be unassigned.',async()=>{
+    S.depts=S.depts.filter(x=>x.id!==id);S.users=S.users.map(u=>u.dept===id?{...u,dept:null}:u);
+    await ss(KEYS.depts,S.depts);await ss(KEYS.users,S.users);toast('Removed','ok');renderMgmt();renderUserList();
+  });
+}
+
+// ── Users ──
+function userFH(u){
+  const dOpts=`<option value="" ${!u?.dept?'selected':''}>— No Department —</option>`+S.depts.map(d=>`<option value="${d.id}" ${u?.dept===d.id?'selected':''}>${esc(d.name)}</option>`).join('');
+  return`
+    ${u?`<input type="hidden" id="f-uid" value="${u.id}">`:''}
+    <div class="fg"><label class="fl">Name</label><input id="f-uname" class="fi" value="${u?esc(u.name):''}" placeholder="e.g. Jamie R"></div>
+    <div class="fg"><label class="fl">Department</label><select id="f-udept" class="fs">${dOpts}</select></div>
+    <div class="fg"><label class="fl">Avatar Colour</label>
+      <div style="display:flex;flex-wrap:wrap;gap:9px;margin-top:4px">
+        ${AVC.map(c=>`<button onclick="sAC(this,'${c}')" data-ac="${c}" style="width:30px;height:30px;border-radius:50%;background:${c};border:2px solid ${u&&u.color===c?'#fff':'transparent'};cursor:pointer"></button>`).join('')}
+      </div>
+      <input type="hidden" id="f-ucol" value="${u?u.color:AVC[0]}">
+    </div>
+    <div class="brow" style="margin-top:14px">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bp" onclick="${u?'saveEditUser()':'saveNewUser()'}">
+        ${u?'Save Changes':'Add Member'}
+      </button>
+    </div>`;
+}
+function openAddUser(){openFM('Add Crew Member',userFH(null));setTimeout(()=>document.getElementById('f-uname')?.focus(),300)}
+function openEditUser(id){const u=S.users.find(x=>x.id===id);if(u)openFM('Edit '+u.name,userFH(u))}
+function sAC(btn,c){document.querySelectorAll('[data-ac]').forEach(b=>b.style.borderColor='transparent');btn.style.borderColor='#fff';document.getElementById('f-ucol').value=c}
+async function saveNewUser(){
+  const name=document.getElementById('f-uname').value.trim();if(!name){toast('Enter a name','er');return}
+  S.users=[...S.users,{id:'u'+Date.now(),name,dept:document.getElementById('f-udept').value||null,color:document.getElementById('f-ucol').value}];
+  await ss(KEYS.users,S.users);cm('m-form');toast(name+' added','ok');renderMgmt();renderUserList();
+}
+async function saveEditUser(){
+  const id=document.getElementById('f-uid').value;
+  S.users=S.users.map(u=>u.id===id?{...u,name:document.getElementById('f-uname').value.trim(),dept:document.getElementById('f-udept').value||null,color:document.getElementById('f-ucol').value}:u);
+  await ss(KEYS.users,S.users);cm('m-form');toast('Updated','ok');renderMgmt();renderUserList();
+}
+function confirmDelUser(id){
+  const u=S.users.find(x=>x.id===id);
+  openConf(`Remove ${u?.name}?`,'',async()=>{S.users=S.users.filter(x=>x.id!==id);await ss(KEYS.users,S.users);renderMgmt();renderUserList();toast('Removed','ok')});
+}
+
+// ── Areas ──
+function openAddArea(){
+  openFM('Add Area',`
+    <div class="fg"><label class="fl">Area Name</label><input id="f-aname" class="fi" placeholder="e.g. Delay Tower SR" onkeydown="if(event.key==='Enter')saveArea()"></div>
+    <div class="brow" style="margin-top:14px">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bp" onclick="saveArea()">Add Area</button>
+    </div>`);
+  setTimeout(()=>document.getElementById('f-aname')?.focus(),300);
+}
+async function saveArea(){
+  const name=document.getElementById('f-aname').value.trim();if(!name){toast('Enter a name','er');return}
+  S.areas=[...S.areas,name];await ss(KEYS.areas,S.areas);cm('m-form');toast(name+' added','ok');renderMgmt();
+}
+function confirmDelArea(i){
+  openConf(`Remove "${S.areas[i]}"?`,'',async()=>{S.areas=S.areas.filter((_,j)=>j!==i);await ss(KEYS.areas,S.areas);renderMgmt();toast('Removed','ok')});
+}
+
+// ── Password / clear ──
+function openChangePw(){
+  openFM('Change Admin Password',`
+    <div class="fg"><label class="fl">New Password</label><input type="password" id="f-pw1" class="fi" placeholder="New password"></div>
+    <div class="fg"><label class="fl">Confirm</label><input type="password" id="f-pw2" class="fi" placeholder="Confirm"></div>
+    <div style="color:var(--rd);font-size:12px;min-height:14px;margin-bottom:8px" id="pw-e"></div>
+    <div class="brow">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bp" onclick="savePw()">Save</button>
+    </div>`);
+}
+async function savePw(){
+  const p1=document.getElementById('f-pw1').value,p2=document.getElementById('f-pw2').value;
+  if(!p1){document.getElementById('pw-e').textContent='Enter a password';return}
+  if(p1!==p2){document.getElementById('pw-e').textContent="Passwords don't match";return}
+  S.cfg.adminPw=p1;await ss(KEYS.cfg,S.cfg);cm('m-form');toast('Password updated','ok');
+}
+function confirmClearShow(){
+  openConf('Clear all checks for this show?','Cannot be undone.',async()=>{
+    S.checks=S.checks.filter(c=>c.showId!==S.show?.id);await ss(KEYS.checks,S.checks);
+    toast('Checks cleared','ok');renderAdmDash();renderAdmLog();
+  });
+}
+
+// ── Modals ──
+function openFM(title,body){document.getElementById('mf-t').textContent=title;document.getElementById('mf-b').innerHTML=body;om('m-form')}
+function om(id){document.getElementById(id).classList.remove('hid');document.body.style.overflow='hidden'}
+function cm(id){document.getElementById(id).classList.add('hid');document.body.style.overflow=''}
+function openConf(title,body,onOk){
+  document.getElementById('conf-t').textContent=title;document.getElementById('conf-b').textContent=body;
+  document.getElementById('conf-ok').onclick=()=>{onOk();cm('m-conf')};om('m-conf');
+}
+['m-form','m-detail','m-conf','m-alog','m-crew'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)cm(id)});
+});
+
+// ── Toast ──
+let tt;
+function toast(msg,type=''){
+  const el=document.getElementById('toast');el.textContent=msg;el.className='show'+(type?' '+type:'');
+  clearTimeout(tt);tt=setTimeout(()=>el.className='',2500);
+}
+
+// ── Helpers ──
+function ini(n){return n.split(' ').map(p=>p[0]).join('').substring(0,2).toUpperCase()}
+function esc(s){if(!s)return'';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function fmtTime(iso){return new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})}
+function fmtDate(iso){return new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}
+function fmtDS(s){if(!s)return'';const d=new Date(s);return isNaN(d)?s:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}
+function ttag(t){const c=t==='Pre-Installation'?'t-pre':t==='Installation'?'t-ins':'t-psh';return`<span class="ttg ${c}">${esc(t)}</span>`}
+function dTag(ch){if(!ch.dept)return'';const d=S.depts.find(x=>x.id===ch.dept);if(!d)return'';return`<span class="dtg" style="background:${d.color}22;color:${d.color};border-color:${d.color}44">${esc(d.name)}</span>`}
+function bhtml(s){const m={'Pending':'b-pe','In Progress':'b-pr','Complete':'b-co','Issue Found':'b-is'};return`<span class="bg ${m[s]||'b-pe'}"><span class="bd_"></span>${esc(s)}</span>`}
+function spSt(s,active){const m={'Pending':{bg:'var(--bl-bg)',c:'#7ca3c8',b:'#7ca3c844'},'In Progress':{bg:'var(--gn-bg)',c:'#5dbe6e',b:'#5dbe6e44'},'Complete':{bg:'#1a2e1a',c:'var(--gn)',b:'#3ddc6a44'},'Issue Found':{bg:'var(--rd-bg)',c:'var(--rd)',b:'#ff555544'}};const st=m[s]||m['Pending'];return`background:${st.bg};color:${st.c};border-color:${st.b};opacity:${active?1:.4}`}
+
+boot();
+</script>
+</body>
+</html>

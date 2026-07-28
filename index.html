@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#080f1a">
-<meta name="description" content="ER Productions Site Checks">
+<meta name="description" content="Site Checks — pre-installation, installation & pre-show crew checklists">
 <link rel="manifest" href="manifest.json">
-<title>ER Site Checks</title>
+<title>Site Checks</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{
@@ -161,7 +161,7 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
 
 <!-- Supabase config prompt (shown on first load if not configured) -->
 <div id="cfg-screen">
-  <div class="cfg-logo">ER</div>
+  <div class="cfg-logo">✓</div>
   <h2 style="font-size:20px;font-weight:800;margin-bottom:8px;text-align:center">Connect to Supabase</h2>
   <p style="font-size:13px;color:var(--dm);text-align:center;margin-bottom:28px;line-height:1.6">Enter your Supabase project details.<br>Find these in your project Settings → API.</p>
   <div style="width:100%;max-width:400px">
@@ -181,7 +181,7 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
 </div>
 
 <div id="ls">
-  <div style="width:52px;height:52px;background:linear-gradient(135deg,#1a6aff,#0a3a8a);border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff">ER</div>
+  <div style="width:52px;height:52px;background:linear-gradient(135deg,#1a6aff,#0a3a8a);border-radius:14px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:#fff">✓</div>
   <div class="sp-"></div>
   <div style="font-size:12px;color:var(--dm)">Loading…</div>
 </div>
@@ -191,8 +191,8 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
 <!-- USER SELECT -->
 <div id="s-users" class="scr">
   <div class="cs">
-    <div class="blogo">ER</div>
-    <h2 class="sh">ER Site Checks</h2>
+    <div class="blogo">✓</div>
+    <h2 class="sh" id="app-title">Site Checks</h2>
     <p class="ss">Who are you?</p>
     <div id="user-list" style="width:100%"></div>
     <button class="gh" onclick="showAdminLogin()">⚙ Admin</button>
@@ -202,7 +202,7 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
 <!-- SET PASSWORD (first login) -->
 <div id="s-setpw" class="scr">
   <div class="cs">
-    <div class="blogo">ER</div>
+    <div class="blogo">✓</div>
     <h2 class="sh">Set Your Password</h2>
     <p class="ss">Choose a password for your account.</p>
     <div style="width:100%;max-width:360px">
@@ -221,7 +221,7 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
 <!-- PASSWORD LOGIN (returning user) -->
 <div id="s-login" class="scr">
   <div class="cs">
-    <div class="blogo">ER</div>
+    <div class="blogo">✓</div>
     <h2 class="sh" id="login-name">Welcome back</h2>
     <p class="ss">Enter your password to continue</p>
     <div style="width:100%;max-width:360px">
@@ -238,7 +238,7 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
 <!-- SHOWS -->
 <div id="s-shows" class="scr">
   <div class="tb">
-    <div class="tb-lg">ER</div>
+    <div class="tb-lg">✓</div>
     <div class="tb-in"><h1>Select Show</h1><p id="shows-sub">Crew</p></div>
     <div class="sd" id="sd1"></div>
     <button class="uc" onclick="goUsers()">← Switch</button>
@@ -282,6 +282,9 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
       <select id="fl-dp" class="fs" style="flex:1;min-width:90px;padding:7px 28px 7px 9px;font-size:12px" onchange="renderAdmLog()">
         <option value="">All Depts</option>
       </select>
+    </div>
+    <div style="padding:9px 13px;background:var(--sf2);border-bottom:1px solid var(--bd);flex-shrink:0">
+      <button class="btn bs" style="font-size:12px;padding:9px" onclick="openImportModal()">📥 Import Checks from Spreadsheet</button>
     </div>
     <div class="sc" id="sc-log"></div>
   </div>
@@ -337,6 +340,43 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
     </div>
   </div>
 </div>
+<div class="mo hid" id="m-import">
+  <div class="md">
+    <div class="mh"></div>
+    <h2 class="mt">Import Checks</h2>
+    <div id="import-step1">
+      <p style="font-size:13px;color:var(--mu);margin-bottom:16px;line-height:1.6">
+        Upload a filled-in copy of the import template to bulk-create checks for
+        <strong style="color:var(--tx)" id="import-show-name">this show</strong>.
+      </p>
+      <div style="background:var(--sf2);border:1px dashed var(--bd2);border-radius:10px;padding:20px;text-align:center;margin-bottom:14px">
+        <input type="file" id="import-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImportFile(event)">
+        <button class="btn bp" onclick="document.getElementById('import-file').click()">Choose Spreadsheet File</button>
+        <div style="font-size:11px;color:var(--dm);margin-top:10px">.xlsx, .xls or .csv — must use the template column headers</div>
+      </div>
+      <div id="import-file-name" style="font-size:12px;color:var(--mu);text-align:center;margin-bottom:10px"></div>
+      <div style="color:var(--rd);font-size:12px;min-height:16px;margin-bottom:8px;text-align:center" id="import-err"></div>
+      <button class="btn bs" onclick="cm('m-import')">Cancel</button>
+    </div>
+    <div id="import-step2" style="display:none">
+      <div style="font-size:13px;color:var(--mu);margin-bottom:12px">
+        Found <strong id="import-count" style="color:var(--tx)"></strong> row(s) to import.
+        Review below, then confirm.
+      </div>
+      <div id="import-preview" style="max-height:320px;overflow-y:auto;margin-bottom:14px"></div>
+      <div id="import-warnings" style="margin-bottom:14px"></div>
+      <div class="brow">
+        <button class="btn bs" onclick="cancelImport()">Cancel</button>
+        <button class="btn bp" onclick="confirmImport()" id="import-confirm-btn">Import These Checks</button>
+      </div>
+    </div>
+    <div id="import-step3" style="display:none;text-align:center;padding:20px 0">
+      <div style="font-size:36px;margin-bottom:10px">✓</div>
+      <div style="font-size:15px;font-weight:700;color:var(--gn);margin-bottom:16px" id="import-success-msg"></div>
+      <button class="btn bp" onclick="cm('m-import')">Done</button>
+    </div>
+  </div>
+</div>
 <div class="mo hid" id="m-conf">
   <div class="md">
     <div class="mh"></div>
@@ -385,7 +425,7 @@ const DPC=['#1a6aff','#3ddc6a','#f0a030','#a07ade','#ff6b6b','#00bcd4','#ff9f43'
 const SHC=['#1a3a6a','#1a3a2a','#3a1a2a','#2a1a3a','#3a2a10','#0a2a3a','#2a3a1a','#3a2010'];
 
 let S={
-  users:[],depts:[],shows:[],areas:[],checks:[],responses:[],adminPw:'erproductions',
+  users:[],depts:[],shows:[],areas:[],checks:[],responses:[],adminPw:'admin123',companyName:'Site Checks',
   me:null,isAdmin:false,show:null,
   crewFilter:'All',admTab_:'dash',poll:null,crewStatus:'Pending'
 };
@@ -444,6 +484,9 @@ async function boot(){
     S.checks=checks;S.responses=responses;
     const pwRow=cfgRows.find(r=>r.key==='admin_password');
     if(pwRow)S.adminPw=pwRow.value;
+    const nameRow=cfgRows.find(r=>r.key==='company_name');
+    if(nameRow&&nameRow.value)S.companyName=nameRow.value;
+    applyBranding();
     document.getElementById('ls').classList.add('hid');
     showScr('s-users');renderUserList();
     startPoll();
@@ -602,7 +645,7 @@ function selectShow(id){
   S.show=S.shows.find(x=>x.id===id);if(!S.show)return;
   if(S.isAdmin){
     document.getElementById('adm-show-title').textContent=S.show.name;
-    document.getElementById('adm-show-sub').textContent=S.show.venue||'ER Productions';
+    document.getElementById('adm-show-sub').textContent=S.show.venue||S.companyName;
     populateAdmFilters();admTab('dash');showScr('s-admin');
   }else{
     document.getElementById('crew-show-title').textContent=S.show.name;
@@ -913,6 +956,216 @@ async function admOverride(id,status){
 }
 
 // ─────────────────────────────────────────────
+//  BULK IMPORT
+// ─────────────────────────────────────────────
+let importRows=[]; // parsed + validated rows ready to insert
+
+function openImportModal(){
+  document.getElementById('import-show-name').textContent=S.show?.name||'this show';
+  document.getElementById('import-step1').style.display='block';
+  document.getElementById('import-step2').style.display='none';
+  document.getElementById('import-step3').style.display='none';
+  document.getElementById('import-file').value='';
+  document.getElementById('import-file-name').textContent='';
+  document.getElementById('import-err').textContent='';
+  importRows=[];
+  om('m-import');
+}
+
+function downloadTemplate(){
+  const wb=XLSX.utils.book_new();
+  const wsData=[
+    ['Job Type','Department','Area','Description'],
+    ['Pre-Installation','Lasers','Stage Left','Confirm laser head mounts are torqued and aligned per rig plan'],
+  ];
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[{wch:20},{wch:20},{wch:24},{wch:50}];
+  XLSX.utils.book_append_sheet(wb,ws,'Checks');
+  XLSX.writeFile(wb,'ER_Checks_Import_Template.xlsx');
+  toast('Template downloaded','ok');
+}
+
+function handleImportFile(evt){
+  const file=evt.target.files[0];
+  if(!file)return;
+  document.getElementById('import-file-name').textContent=file.name;
+  document.getElementById('import-err').textContent='';
+
+  const reader=new FileReader();
+  reader.onload=(e)=>{
+    try{
+      const data=new Uint8Array(e.target.result);
+      const wb=XLSX.read(data,{type:'array'});
+      // prefer a sheet literally named "Checks", else first sheet
+      const sheetName=wb.SheetNames.includes('Checks')?'Checks':wb.SheetNames[0];
+      const ws=wb.Sheets[sheetName];
+      const rows=XLSX.utils.sheet_to_json(ws,{defval:''});
+      parseImportRows(rows);
+    }catch(err){
+      console.error(err);
+      document.getElementById('import-err').textContent='Could not read that file. Make sure it is a valid .xlsx, .xls or .csv file.';
+    }
+  };
+  reader.onerror=()=>{document.getElementById('import-err').textContent='Failed to read file.'};
+  reader.readAsArrayBuffer(file);
+}
+
+function normKey(obj,candidates){
+  // find a value in obj matching any of the candidate header names, case-insensitive
+  const keys=Object.keys(obj);
+  for(const cand of candidates){
+    const found=keys.find(k=>k.trim().toLowerCase()===cand.toLowerCase());
+    if(found!==undefined)return obj[found];
+  }
+  return '';
+}
+
+function parseImportRows(rows){
+  const warnings=[];
+  const parsed=[];
+  const newAreaNames=new Set();
+
+  rows.forEach((row,idx)=>{
+    const jobType=String(normKey(row,['Job Type','JobType','Type'])||'').trim();
+    const deptName=String(normKey(row,['Department','Dept'])||'').trim();
+    const areaName=String(normKey(row,['Area','Installation Area','Location'])||'').trim();
+    const description=String(normKey(row,['Description','Notes','Instructions'])||'').trim();
+
+    // Skip fully blank rows (e.g. the example row if left as-is is fine to import, but truly empty rows skipped)
+    if(!jobType&&!deptName&&!areaName&&!description)return;
+
+    const rowNum=idx+2; // +2 to account for header row + 0-index
+    let rowWarnings=[];
+
+    // Validate job type
+    let matchedType=JOB_TYPES.find(t=>t.toLowerCase()===jobType.toLowerCase());
+    if(!matchedType){
+      rowWarnings.push(`Row ${rowNum}: Job Type "${jobType||'(blank)'}" is invalid — defaulting to "Installation"`);
+      matchedType='Installation';
+    }
+
+    // Validate/match department
+    let deptId=null;
+    if(deptName){
+      const matchedDept=S.depts.find(d=>d.name.toLowerCase()===deptName.toLowerCase());
+      if(matchedDept){deptId=matchedDept.id}
+      else{rowWarnings.push(`Row ${rowNum}: Department "${deptName}" not found — check will be created with no department`)}
+    }
+
+    // Area — match existing or flag as new
+    let areaMatch=S.areas.find(a=>a.name.toLowerCase()===areaName.toLowerCase());
+    if(!areaMatch&&areaName){newAreaNames.add(areaName)}
+
+    parsed.push({
+      jobType:matchedType,deptId,deptName,
+      areaName:areaName||'(No area specified)',
+      areaIsNew:!areaMatch&&!!areaName,
+      description,
+      warnings:rowWarnings
+    });
+    warnings.push(...rowWarnings);
+  });
+
+  if(!parsed.length){
+    document.getElementById('import-err').textContent='No valid rows found in that file. Check it matches the template format.';
+    return;
+  }
+
+  importRows=parsed;
+  renderImportPreview(parsed,warnings,newAreaNames);
+}
+
+function renderImportPreview(rows,warnings,newAreaNames){
+  document.getElementById('import-step1').style.display='none';
+  document.getElementById('import-step2').style.display='block';
+  document.getElementById('import-count').textContent=rows.length;
+
+  const previewEl=document.getElementById('import-preview');
+  previewEl.innerHTML=rows.slice(0,50).map(r=>`
+    <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-bottom:7px">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap">
+        ${ttag(r.jobType)}
+        ${r.deptId?`<span class="dtg" style="background:${S.depts.find(d=>d.id===r.deptId).color}22;color:${S.depts.find(d=>d.id===r.deptId).color};border-color:${S.depts.find(d=>d.id===r.deptId).color}44">${esc(r.deptName)}</span>`:''}
+        ${r.areaIsNew?'<span style="font-size:10px;background:#f0a03022;color:var(--am);border:1px solid #f0a03044;border-radius:4px;padding:2px 6px">NEW AREA</span>':''}
+      </div>
+      <div style="font-size:13px;font-weight:700">${esc(r.areaName)}</div>
+      ${r.description?`<div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(r.description)}</div>`:''}
+    </div>`).join('')+(rows.length>50?`<div style="text-align:center;font-size:12px;color:var(--dm);padding:8px">...and ${rows.length-50} more</div>`:'');
+
+  const warnEl=document.getElementById('import-warnings');
+  let warnHtml='';
+  if(newAreaNames.size){
+    warnHtml+=`<div style="background:var(--bl-bg);border:1px solid #1a6aff44;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--mu);margin-bottom:8px">
+      ${newAreaNames.size} new area${newAreaNames.size!==1?'s':''} will be created: ${[...newAreaNames].map(esc).join(', ')}
+    </div>`;
+  }
+  if(warnings.length){
+    warnHtml+=`<div style="background:var(--rd-bg);border:1px solid #ff555544;border-radius:8px;padding:10px 12px;font-size:12px;color:#ffaaaa">
+      ${warnings.slice(0,10).map(esc).join('<br>')}${warnings.length>10?`<br>...and ${warnings.length-10} more`:''}
+    </div>`;
+  }
+  warnEl.innerHTML=warnHtml;
+}
+
+function cancelImport(){
+  importRows=[];
+  document.getElementById('import-step1').style.display='block';
+  document.getElementById('import-step2').style.display='none';
+  document.getElementById('import-file').value='';
+  document.getElementById('import-file-name').textContent='';
+}
+
+async function confirmImport(){
+  if(!importRows.length||!S.show)return;
+  const btn=document.getElementById('import-confirm-btn');
+  btn.textContent='Importing…';btn.disabled=true;
+  setSDs('sy');
+
+  // First create any new areas needed
+  const areaCache={}; // name(lower) -> id
+  S.areas.forEach(a=>areaCache[a.name.toLowerCase()]=a.id);
+
+  for(const r of importRows){
+    if(r.areaName&&r.areaName!=='(No area specified)'&&!areaCache[r.areaName.toLowerCase()]){
+      const newArea=await dbInsert('areas',{name:r.areaName});
+      if(newArea){areaCache[newArea.name.toLowerCase()]=newArea.id;S.areas=[...S.areas,newArea]}
+    }
+  }
+
+  // Bulk insert checks
+  const toInsert=importRows.map(r=>({
+    show_id:S.show.id,
+    job_type:r.jobType,
+    dept_id:r.deptId||null,
+    area_id:areaCache[r.areaName.toLowerCase()]||null,
+    area_name:r.areaName==='(No area specified)'?'':r.areaName,
+    description:r.description,
+    installed_by:'',status:'Pending'
+  }));
+
+  const{data,error}=await SB.from('checks').insert(toInsert).select();
+  setSDs('ok');
+
+  if(error){
+    console.error(error);
+    toast('Import failed — see console','er');
+    btn.textContent='Import These Checks';btn.disabled=false;
+    return;
+  }
+
+  if(data)S.checks=[...S.checks,...data];
+
+  document.getElementById('import-step2').style.display='none';
+  document.getElementById('import-step3').style.display='block';
+  document.getElementById('import-success-msg').textContent=`${data.length} check${data.length!==1?'s':''} imported successfully!`;
+  btn.textContent='Import These Checks';btn.disabled=false;
+  importRows=[];
+
+  if(S.admTab_==='dash')renderAdmDash();
+  if(S.admTab_==='chks'){populateAdmFilters();renderAdmLog()}
+}
+
+// ─────────────────────────────────────────────
 //  ADMIN CHECK CRUD
 // ─────────────────────────────────────────────
 function checkFH(ch){
@@ -1012,6 +1265,9 @@ function renderMgmt(){
 
   html+=`<div style="margin-bottom:18px"><div class="sl">Settings</div>
     <div class="cd">
+      <div class="cr" onclick="openChangeCompanyName()"><div class="rl"><div class="rt">Company / App Name</div><div class="rs">${esc(S.companyName)}</div></div><span style="color:var(--fa)">›</span></div>
+      <div class="cr" onclick="openImportModal()"><div class="rl"><div class="rt">📥 Import Checks from Spreadsheet</div></div><span style="color:var(--fa)">›</span></div>
+      <div class="cr" onclick="downloadTemplate()"><div class="rl"><div class="rt">⬇ Download Import Template</div></div><span style="color:var(--fa)">›</span></div>
       <div class="cr" onclick="openChangeAdminPw()"><div class="rl"><div class="rt">Change Admin Password</div></div><span style="color:var(--fa)">›</span></div>
       <div class="cr" onclick="confirmDel('showChecks',S.show?.id)"><div class="rl"><div class="rt" style="color:var(--rd)">Clear This Show's Checks</div></div><span style="color:var(--fa)">›</span></div>
     </div>
@@ -1058,7 +1314,7 @@ async function updateShow(){
   await dbUpdate('shows',id,patch);
   S.shows=S.shows.map(sh=>sh.id===id?{...sh,...patch}:sh);
   cm('m-form');toast('Updated','ok');renderShowsList();renderMgmt();
-  if(S.show?.id===id){S.show={...S.show,...patch};document.getElementById('adm-show-title').textContent=S.show.name;document.getElementById('adm-show-sub').textContent=S.show.venue||'ER Productions';}
+  if(S.show?.id===id){S.show={...S.show,...patch};document.getElementById('adm-show-title').textContent=S.show.name;document.getElementById('adm-show-sub').textContent=S.show.venue||S.companyName;}
 }
 
 // ─────────────────────────────────────────────
@@ -1272,9 +1528,37 @@ function openConf(title,body,onOk){
   document.getElementById('conf-t').textContent=title;document.getElementById('conf-b').textContent=body;
   document.getElementById('conf-ok').onclick=()=>{onOk();cm('m-conf')};om('m-conf');
 }
-['m-form','m-detail','m-conf','m-alog','m-crew'].forEach(id=>{
+['m-form','m-detail','m-conf','m-alog','m-crew','m-import'].forEach(id=>{
   document.getElementById(id).addEventListener('click',function(e){if(e.target===this)cm(id)});
 });
+
+// ─────────────────────────────────────────────
+//  BRANDING
+// ─────────────────────────────────────────────
+function applyBranding(){
+  document.title=S.companyName;
+  const titleEl=document.getElementById('app-title');
+  if(titleEl)titleEl.textContent=S.companyName;
+  const metaDesc=document.querySelector('meta[name="description"]');
+  if(metaDesc)metaDesc.content=S.companyName+' — pre-installation, installation & pre-show crew checklists';
+}
+function openChangeCompanyName(){
+  openFM('Company Name',`
+    <div class="fg"><label class="fl">Company / App Name</label>
+      <input id="f-coname" class="fi" value="${esc(S.companyName)}" placeholder="e.g. Acme Productions"></div>
+    <p style="font-size:12px;color:var(--dm);margin-bottom:14px">Shown on the login screen and throughout the app for everyone.</p>
+    <div class="brow">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bp" onclick="saveCompanyName()">Save</button>
+    </div>`);
+}
+async function saveCompanyName(){
+  const name=document.getElementById('f-coname').value.trim();
+  if(!name){toast('Enter a name','er');return}
+  await SB.from('config').upsert({key:'company_name',value:name});
+  S.companyName=name;applyBranding();
+  cm('m-form');toast('Updated','ok');renderMgmt();
+}
 
 // ─────────────────────────────────────────────
 //  TOAST
@@ -1309,11 +1593,12 @@ const BAKED_CFG={
   url:'https://erubvpqgnpkjsflnvlta.supabase.co',
   key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVydWJ2cHFnbnBranNmbG52bHRhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODUyNDY0OTQsImV4cCI6MjEwMDgyMjQ5NH0.HuIm9zQajh0uYjBP865JJ-svSvDbELCpAVUwe68dsxg'
 };
-const script=document.createElement('script');
-script.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
-script.onload=()=>initSupabase(BAKED_CFG);
-script.onerror=()=>{document.getElementById('ls').innerHTML='<div style="color:#ff5555;font-size:13px;text-align:center;padding:20px">Failed to load.<br>Check your internet connection.</div><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px;border-radius:8px;border:1px solid #7ca3c8;background:none;color:#7ca3c8;cursor:pointer;font-family:inherit">Retry</button>'};
-document.head.appendChild(script);
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=rej;document.head.appendChild(s)})}
+Promise.all([
+  loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js'),
+  loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js')
+]).then(()=>initSupabase(BAKED_CFG))
+.catch(()=>{document.getElementById('ls').innerHTML='<div style="color:#ff5555;font-size:13px;text-align:center;padding:20px">Failed to load.<br>Check your internet connection.</div><button onclick="location.reload()" style="margin-top:16px;padding:10px 20px;border-radius:8px;border:1px solid #7ca3c8;background:none;color:#7ca3c8;cursor:pointer;font-family:inherit">Retry</button>'});
 </script>
 </body>
 </html>

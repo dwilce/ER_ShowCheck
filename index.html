@@ -348,6 +348,8 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
       <p style="font-size:13px;color:var(--mu);margin-bottom:16px;line-height:1.6">
         Upload a filled-in copy of the import template to bulk-create checks for
         <strong style="color:var(--tx)" id="import-show-name">this show</strong>.
+        Job Type, Department, Area and User are matched against what's already
+        set up — new areas and crew members are created automatically.
       </p>
       <div style="background:var(--sf2);border:1px dashed var(--bd2);border-radius:10px;padding:20px;text-align:center;margin-bottom:14px">
         <input type="file" id="import-file" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImportFile(event)">
@@ -974,15 +976,34 @@ function openImportModal(){
 
 function downloadTemplate(){
   const wb=XLSX.utils.book_new();
+
+  // Main entry sheet — includes new User column
   const wsData=[
-    ['Job Type','Department','Area','Description'],
-    ['Pre-Installation','Lasers','Stage Left','Confirm laser head mounts are torqued and aligned per rig plan'],
+    ['Job Type','Department','Area','User','Description'],
+    ['Pre-Installation','Lasers','Stage Left','Dan W','Confirm laser head mounts are torqued and aligned per rig plan'],
   ];
   const ws=XLSX.utils.aoa_to_sheet(wsData);
-  ws['!cols']=[{wch:20},{wch:20},{wch:24},{wch:50}];
+  ws['!cols']=[{wch:20},{wch:20},{wch:24},{wch:18},{wch:50}];
   XLSX.utils.book_append_sheet(wb,ws,'Checks');
-  XLSX.writeFile(wb,'ER_Checks_Import_Template.xlsx');
-  toast('Template downloaded','ok');
+
+  // Reference sheet — pulls in whatever is currently set up in the app,
+  // so values can be copied exactly and will match on import.
+  const maxLen=Math.max(JOB_TYPES.length,S.depts.length,S.areas.length,S.users.length,1);
+  const refRows=[['Job Types','Departments','Areas','Users']];
+  for(let i=0;i<maxLen;i++){
+    refRows.push([
+      JOB_TYPES[i]||'',
+      S.depts[i]?S.depts[i].name:'',
+      S.areas[i]?S.areas[i].name:'',
+      S.users[i]?S.users[i].name:''
+    ]);
+  }
+  const refWs=XLSX.utils.aoa_to_sheet(refRows);
+  refWs['!cols']=[{wch:20},{wch:22},{wch:22},{wch:22}];
+  XLSX.utils.book_append_sheet(wb,refWs,'Reference');
+
+  XLSX.writeFile(wb,'Checks_Import_Template.xlsx');
+  toast('Template downloaded with your current setup','ok');
 }
 
 function handleImportFile(evt){
@@ -1024,17 +1045,19 @@ function parseImportRows(rows){
   const warnings=[];
   const parsed=[];
   const newAreaNames=new Set();
+  const newUserNames=new Set();
 
   rows.forEach((row,idx)=>{
     const jobType=String(normKey(row,['Job Type','JobType','Type'])||'').trim();
     const deptName=String(normKey(row,['Department','Dept'])||'').trim();
     const areaName=String(normKey(row,['Area','Installation Area','Location'])||'').trim();
+    const userName=String(normKey(row,['User','Installed By','Crew Member','Assigned To','Assigned'])||'').trim();
     const description=String(normKey(row,['Description','Notes','Instructions'])||'').trim();
 
-    // Skip fully blank rows (e.g. the example row if left as-is is fine to import, but truly empty rows skipped)
-    if(!jobType&&!deptName&&!areaName&&!description)return;
+    // Skip fully blank rows
+    if(!jobType&&!deptName&&!areaName&&!userName&&!description)return;
 
-    const rowNum=idx+2; // +2 to account for header row + 0-index
+    const rowNum=idx+2;
     let rowWarnings=[];
 
     // Validate job type
@@ -1052,14 +1075,20 @@ function parseImportRows(rows){
       else{rowWarnings.push(`Row ${rowNum}: Department "${deptName}" not found — check will be created with no department`)}
     }
 
-    // Area — match existing or flag as new
+    // Area — match existing or flag as new (auto-created on import)
     let areaMatch=S.areas.find(a=>a.name.toLowerCase()===areaName.toLowerCase());
     if(!areaMatch&&areaName){newAreaNames.add(areaName)}
+
+    // User — match existing or flag as new (auto-created on import)
+    let userMatch=S.users.find(u=>u.name.toLowerCase()===userName.toLowerCase());
+    if(!userMatch&&userName){newUserNames.add(userName)}
 
     parsed.push({
       jobType:matchedType,deptId,deptName,
       areaName:areaName||'(No area specified)',
       areaIsNew:!areaMatch&&!!areaName,
+      userName:userName||'',
+      userIsNew:!userMatch&&!!userName,
       description,
       warnings:rowWarnings
     });
@@ -1072,10 +1101,10 @@ function parseImportRows(rows){
   }
 
   importRows=parsed;
-  renderImportPreview(parsed,warnings,newAreaNames);
+  renderImportPreview(parsed,warnings,newAreaNames,newUserNames);
 }
 
-function renderImportPreview(rows,warnings,newAreaNames){
+function renderImportPreview(rows,warnings,newAreaNames,newUserNames){
   document.getElementById('import-step1').style.display='none';
   document.getElementById('import-step2').style.display='block';
   document.getElementById('import-count').textContent=rows.length;
@@ -1087,8 +1116,10 @@ function renderImportPreview(rows,warnings,newAreaNames){
         ${ttag(r.jobType)}
         ${r.deptId?`<span class="dtg" style="background:${S.depts.find(d=>d.id===r.deptId).color}22;color:${S.depts.find(d=>d.id===r.deptId).color};border-color:${S.depts.find(d=>d.id===r.deptId).color}44">${esc(r.deptName)}</span>`:''}
         ${r.areaIsNew?'<span style="font-size:10px;background:#f0a03022;color:var(--am);border:1px solid #f0a03044;border-radius:4px;padding:2px 6px">NEW AREA</span>':''}
+        ${r.userIsNew?'<span style="font-size:10px;background:#a07ade22;color:#a07ade;border:1px solid #a07ade44;border-radius:4px;padding:2px 6px">NEW USER</span>':''}
       </div>
       <div style="font-size:13px;font-weight:700">${esc(r.areaName)}</div>
+      ${r.userName?`<div style="font-size:11px;color:var(--mu);margin-top:2px">👤 ${esc(r.userName)}</div>`:''}
       ${r.description?`<div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(r.description)}</div>`:''}
     </div>`).join('')+(rows.length>50?`<div style="text-align:center;font-size:12px;color:var(--dm);padding:8px">...and ${rows.length-50} more</div>`:'');
 
@@ -1097,6 +1128,11 @@ function renderImportPreview(rows,warnings,newAreaNames){
   if(newAreaNames.size){
     warnHtml+=`<div style="background:var(--bl-bg);border:1px solid #1a6aff44;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--mu);margin-bottom:8px">
       ${newAreaNames.size} new area${newAreaNames.size!==1?'s':''} will be created: ${[...newAreaNames].map(esc).join(', ')}
+    </div>`;
+  }
+  if(newUserNames.size){
+    warnHtml+=`<div style="background:#a07ade1a;border:1px solid #a07ade44;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--mu);margin-bottom:8px">
+      ${newUserNames.size} new crew member${newUserNames.size!==1?'s':''} will be created: ${[...newUserNames].map(esc).join(', ')} — they'll set their own password on first login.
     </div>`;
   }
   if(warnings.length){
@@ -1121,14 +1157,29 @@ async function confirmImport(){
   btn.textContent='Importing…';btn.disabled=true;
   setSDs('sy');
 
-  // First create any new areas needed
+  // Create any new areas needed
   const areaCache={}; // name(lower) -> id
   S.areas.forEach(a=>areaCache[a.name.toLowerCase()]=a.id);
-
   for(const r of importRows){
     if(r.areaName&&r.areaName!=='(No area specified)'&&!areaCache[r.areaName.toLowerCase()]){
       const newArea=await dbInsert('areas',{name:r.areaName});
       if(newArea){areaCache[newArea.name.toLowerCase()]=newArea.id;S.areas=[...S.areas,newArea]}
+    }
+  }
+
+  // Create any new crew members needed
+  const userCache={}; // name(lower) -> user row
+  S.users.forEach(u=>userCache[u.name.toLowerCase()]=u);
+  let colorIdx=S.users.length;
+  for(const r of importRows){
+    if(r.userName&&!userCache[r.userName.toLowerCase()]){
+      const newUser=await dbInsert('users',{
+        name:r.userName,
+        dept_id:r.deptId||null,
+        color:AVC[colorIdx%AVC.length],
+        must_set_password:true,role:'crew'
+      });
+      if(newUser){userCache[newUser.name.toLowerCase()]=newUser;S.users=[...S.users,newUser];colorIdx++}
     }
   }
 
@@ -1140,7 +1191,8 @@ async function confirmImport(){
     area_id:areaCache[r.areaName.toLowerCase()]||null,
     area_name:r.areaName==='(No area specified)'?'':r.areaName,
     description:r.description,
-    installed_by:'',status:'Pending'
+    installed_by:r.userName?userCache[r.userName.toLowerCase()]?.name||r.userName:'',
+    status:'Pending'
   }));
 
   const{data,error}=await SB.from('checks').insert(toInsert).select();

@@ -615,13 +615,24 @@ async function checkAdminPw(){
 function renderShowsList(){
   const wrap=document.getElementById('shows-list');
   let html='';
+
+  // Admins can jump straight into setup (departments, crew, areas, settings)
+  // without needing a show to exist first.
+  if(S.isAdmin){
+    html+=`<button class="tl" onclick="openManageDirect()" style="margin-bottom:16px;border-color:#1a6aff66;background:var(--bl-bg)">
+      <div class="tile-sq" style="background:#1a6aff33;font-size:20px">⚙️</div>
+      <div class="tl-in"><h3>Manage Setup</h3><p>Departments, crew, areas & settings — no show needed</p></div>
+      <span class="tl-ar">›</span>
+    </button>`;
+  }
+
   // Crew only ever see active shows. Missing/undefined is_active is treated as active
   // (so shows created before this feature existed still appear).
   const visibleShows=S.isAdmin?S.shows:S.shows.filter(sh=>sh.is_active!==false);
 
   if(!visibleShows.length){
-    html=S.isAdmin
-      ?`<div class="em" style="margin-top:40px"><div class="ei">🎪</div>No shows yet.<br>Create one below.</div>`
+    html+=S.isAdmin
+      ?`<div class="em" style="margin-top:20px"><div class="ei">🎪</div>No shows yet.<br>Create one below.</div>`
       :`<div class="em" style="margin-top:40px"><div class="ei">🎪</div>No active show right now.<br>Check with your admin.</div>`;
   }else{
     visibleShows.forEach(sh=>{
@@ -651,11 +662,28 @@ function renderShowsList(){
   wrap.innerHTML=html;
 }
 
+function updateAdminNavVisibility(){
+  const hasShow=!!S.show;
+  ['nb-dash','nb-chks','nb-new'].forEach(id=>{
+    const b=document.getElementById(id);if(b)b.style.display=hasShow?'flex':'none';
+  });
+}
+
+function openManageDirect(){
+  S.show=null;
+  document.getElementById('adm-show-title').textContent='Manage Setup';
+  document.getElementById('adm-show-sub').textContent=S.companyName;
+  updateAdminNavVisibility();
+  showScr('s-admin');
+  admTab('mgmt');
+}
+
 function selectShow(id){
   S.show=S.shows.find(x=>x.id===id);if(!S.show)return;
   if(S.isAdmin){
     document.getElementById('adm-show-title').textContent=S.show.name;
     document.getElementById('adm-show-sub').textContent=S.show.venue||S.companyName;
+    updateAdminNavVisibility();
     populateAdmFilters();admTab('dash');showScr('s-admin');
   }else{
     document.getElementById('crew-show-title').textContent=S.show.name;
@@ -1354,10 +1382,14 @@ function renderMgmt(){
   html+=`<div style="margin-bottom:18px"><div class="sl">Settings</div>
     <div class="cd">
       <div class="cr" onclick="openChangeCompanyName()"><div class="rl"><div class="rt">Company / App Name</div><div class="rs">${esc(S.companyName)}</div></div><span style="color:var(--fa)">›</span></div>
-      <div class="cr" onclick="openImportModal()"><div class="rl"><div class="rt">📥 Import Checks from Spreadsheet</div></div><span style="color:var(--fa)">›</span></div>
+      ${S.show?`
+      <div class="cr" onclick="openImportModal()"><div class="rl"><div class="rt">📥 Import Checks from Spreadsheet</div><div class="rs">Into "${esc(S.show.name)}"</div></div><span style="color:var(--fa)">›</span></div>
       <div class="cr" onclick="downloadTemplate()"><div class="rl"><div class="rt">⬇ Download Import Template</div></div><span style="color:var(--fa)">›</span></div>
       <div class="cr" onclick="openChangeAdminPw()"><div class="rl"><div class="rt">Change Admin Password</div></div><span style="color:var(--fa)">›</span></div>
-      <div class="cr" onclick="confirmDel('showChecks',S.show?.id)"><div class="rl"><div class="rt" style="color:var(--rd)">Clear This Show's Checks</div></div><span style="color:var(--fa)">›</span></div>
+      <div class="cr" onclick="confirmDel('showChecks',S.show?.id)"><div class="rl"><div class="rt" style="color:var(--rd)">Clear This Show's Checks</div></div><span style="color:var(--fa)">›</span></div>`:`
+      <div class="cr" onclick="downloadTemplate()"><div class="rl"><div class="rt">⬇ Download Import Template</div></div><span style="color:var(--fa)">›</span></div>
+      <div class="cr" onclick="openChangeAdminPw()"><div class="rl"><div class="rt">Change Admin Password</div></div><span style="color:var(--fa)">›</span></div>
+      <div class="cr" style="cursor:default"><div class="rl"><div class="rt" style="color:var(--dm)">Import Checks / Clear Checks</div><div class="rs">Select a show first to import or clear its checks</div></div></div>`}
     </div>
   </div>`;
 

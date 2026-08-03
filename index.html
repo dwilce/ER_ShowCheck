@@ -66,7 +66,8 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
 .chk-item.done{border-color:#3ddc6a44;background:#0d1f0d}
 .chk-item.issue{border-color:#ff555544;background:#1a0f0f}
 .chk-top{display:flex;align-items:center;gap:12px;padding:13px 14px;cursor:pointer}
-.chk-tick{width:26px;height:26px;border-radius:50%;border:2px solid var(--bd2);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;background:transparent;position:relative}
+.chk-tick{width:30px;height:30px;border-radius:9px;border:2px solid var(--bd2);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .15s;background:var(--sf2);position:relative;cursor:pointer}
+.chk-tick:active{transform:scale(0.88)}
 .chk-tick.ticked{background:var(--gn);border-color:var(--gn)}
 .chk-tick.ticked::after{content:'✓';color:#000;font-size:13px;font-weight:900}
 .chk-tick.has-issue{background:var(--rd-bg);border-color:var(--rd)}
@@ -759,16 +760,19 @@ function renderCrewList(){
     const dept=ch.dept_id?S.depts.find(d=>d.id===ch.dept_id):null;
     return`<div class="chk-item ${myDone?'done':''} ${myIss?'issue':''}">
       <div class="chk-top" onclick="toggleChk('${ch.id}')">
-        <div class="chk-tick ${myDone?'ticked':''} ${myIss?'has-issue':''}"></div>
+        <div style="display:flex;flex-direction:column;align-items:center;gap:3px;flex-shrink:0">
+          <div class="chk-tick ${myDone?'ticked':''} ${myIss?'has-issue':''}" onclick="quickToggleComplete('${ch.id}');event.stopPropagation()" title="Tap to mark complete"></div>
+          ${!myDone&&!myIss?'<span style="font-size:8px;color:var(--dm);letter-spacing:.04em">TAP</span>':''}
+        </div>
         <div class="chk-label">
-          <h3>${esc(ch.area_name)}</h3>
-          <p>${ttag(ch.job_type)}${dept?` <span class="dtg" style="background:${dept.color}22;color:${dept.color};border-color:${dept.color}44">${esc(dept.name)}</span>`:''}</p>
+          <h3>${esc(checkTitle(ch))}</h3>
+          <p>${ttag(ch.job_type)}${dept?` <span class="dtg" style="background:${dept.color}22;color:${dept.color};border-color:${dept.color}44">${esc(dept.name)}</span>`:''} <span style="color:var(--dm)">${esc(ch.area_name)}</span></p>
         </div>
         <span class="chk-exp" id="ce-${ch.id}">›</span>
       </div>
       <div class="chk-body" id="cb-${ch.id}">
         <div style="font-size:11px;color:var(--dm);margin-bottom:10px;padding-top:11px">Installed by: <strong>${esc(ch.installed_by)||'Not yet started'}</strong></div>
-        ${ch.description?`<div style="font-size:12px;color:var(--mu);margin-bottom:10px;padding:8px 10px;background:var(--sf2);border-radius:7px;border-left:3px solid var(--bl)">${esc(ch.description)}</div>`:''}
+        ${ch.description?'':`<div style="font-size:12px;color:var(--mu);margin-bottom:10px;padding:8px 10px;background:var(--sf2);border-radius:7px;border-left:3px solid var(--bl)">No description added for this check.</div>`}
         ${myResp.notes?`<div style="font-size:12px;color:var(--mu);margin-bottom:8px"><span style="color:var(--dm);text-transform:uppercase;font-size:10px;letter-spacing:.08em">Your notes</span><br>${esc(myResp.notes)}</div>`:''}
         ${myResp.issue?`<div style="font-size:12px;color:var(--rd);margin-bottom:8px"><span style="font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:#ff7777">Issue</span><br>${esc(myResp.issue)}</div>`:''}
         <button class="btn bp" style="margin-top:4px;font-size:13px;padding:10px" onclick="openCrewUpdate('${ch.id}');event.stopPropagation()">
@@ -792,7 +796,7 @@ function openCrewUpdate(id){
   const ch=S.checks.find(x=>x.id===id);if(!ch)return;
   const myResp=S.responses.find(r=>r.check_id===id&&r.user_id===S.me?.id)||{};
   document.getElementById('mc-id').value=id;
-  document.getElementById('mc-t').textContent=esc(ch.area_name);
+  document.getElementById('mc-t').textContent=checkTitle(ch);
   document.getElementById('mc-notes').value=myResp.notes||'';
   document.getElementById('mc-issue').value=myResp.issue||'';
   crewEditStatus=myResp.status||'Pending';
@@ -812,25 +816,18 @@ function updateCSBtns(active){
   });
 }
 
-async function saveCrewUpdate(){
-  const id=document.getElementById('mc-id').value;
-  const notes=document.getElementById('mc-notes').value.trim();
-  const issue=document.getElementById('mc-issue').value.trim();
+async function persistCrewResponse(id,status,notes,issue){
   setSDs('sy');
-
-  // Upsert crew response
   await dbUpsert('crew_responses',{
     check_id:id,user_id:S.me.id,user_name:S.me.name,
-    status:crewEditStatus,notes,issue,updated_at:new Date().toISOString()
+    status,notes,issue,updated_at:new Date().toISOString()
   },'check_id,user_id');
 
-  // Update installed_by on check if not set
   const ch=S.checks.find(x=>x.id===id);
   if(ch&&!ch.installed_by){
     await dbUpdate('checks',id,{installed_by:S.me.name});
   }
 
-  // Derive overall status from all responses for this check
   const allResps=await dbGet('crew_responses',{check_id:id});
   let overall='Pending';
   if(allResps.some(r=>r.status==='Issue Found'))overall='Issue Found';
@@ -838,10 +835,32 @@ async function saveCrewUpdate(){
   else if(allResps.some(r=>r.status==='Complete'||r.status==='In Progress'))overall='In Progress';
   await dbUpdate('checks',id,{status:overall});
 
-  // Refresh local state
   const[checks,responses]=await Promise.all([dbGet('checks'),dbGet('crew_responses')]);
   S.checks=checks;S.responses=responses;
-  setSDs('ok');cm('m-crew');toast('Saved','ok');renderCrewScopeTabs();renderCrewList();
+  setSDs('ok');
+}
+
+async function saveCrewUpdate(){
+  const id=document.getElementById('mc-id').value;
+  const notes=document.getElementById('mc-notes').value.trim();
+  const issue=document.getElementById('mc-issue').value.trim();
+  await persistCrewResponse(id,crewEditStatus,notes,issue);
+  cm('m-crew');toast('Saved','ok');renderCrewScopeTabs();renderCrewList();
+}
+
+// Quick-complete: tap the tick circle directly to mark Complete/Pending
+// with no notes or issue needed. Existing notes/issue are preserved.
+async function quickToggleComplete(id){
+  if(!S.me)return;
+  const myResp=S.responses.find(r=>r.check_id===id&&r.user_id===S.me.id)||{};
+  if(myResp.status==='Issue Found'){
+    // Don't silently clear an issue flag with a quick tap — send them to the full editor.
+    openCrewUpdate(id);return;
+  }
+  const newStatus=myResp.status==='Complete'?'Pending':'Complete';
+  await persistCrewResponse(id,newStatus,myResp.notes||'',myResp.issue||'');
+  toast(newStatus==='Complete'?'Marked complete':'Marked pending','ok');
+  renderCrewScopeTabs();renderCrewList();
 }
 
 // ─────────────────────────────────────────────
@@ -922,7 +941,7 @@ function renderAdmDash(){
     issL.forEach(ch=>{
       const issResps=S.responses.filter(r=>r.check_id===ch.id&&r.issue);
       const issText=issResps.map(r=>`${r.user_name}: ${r.issue}`).join('; ');
-      html+=`<div class="cr" onclick="admDetail('${ch.id}')"><div class="rl"><div class="rt">${esc(ch.area_name)} ${ttag(ch.job_type)}</div><div class="rs" style="color:#ff7777">${esc(issText||'Issue flagged')}</div></div><span style="color:var(--fa)">›</span></div>`;
+      html+=`<div class="cr" onclick="admDetail('${ch.id}')"><div class="rl"><div class="rt">${esc(checkTitle(ch))} ${ttag(ch.job_type)}</div><div class="rs">${esc(ch.area_name)}</div><div class="rs" style="color:#ff7777">${esc(issText||'Issue flagged')}</div></div><span style="color:var(--fa)">›</span></div>`;
     });
     html+=`</div>`;
   }
@@ -930,7 +949,7 @@ function renderAdmDash(){
 }
 
 function admRow(ch){
-  return`<div class="cr" onclick="admDetail('${ch.id}')"><div class="rl"><div class="rt">${esc(ch.area_name)} ${ttag(ch.job_type)} ${dTag(ch)}</div><div class="rs">${esc(ch.installed_by)||'Not started'} · ${fmtTime(ch.created_at)}</div></div>${bhtml(ch.status)}</div>`;
+  return`<div class="cr" onclick="admDetail('${ch.id}')"><div class="rl"><div class="rt">${esc(checkTitle(ch))} ${ttag(ch.job_type)} ${dTag(ch)}</div><div class="rs">${esc(ch.area_name)} · ${esc(ch.installed_by)||'Not started'} · ${fmtTime(ch.created_at)}</div></div>${bhtml(ch.status)}</div>`;
 }
 
 function populateAdmFilters(){
@@ -952,12 +971,11 @@ function renderAdmLog(){
           <span style="font-family:monospace;font-size:10px;color:var(--fa)">${ch.id.substring(0,8)}</span>
           ${ttag(ch.job_type)} ${dTag(ch)} ${bhtml(ch.status)}
         </div>
-        <div style="font-size:14px;font-weight:700;margin-bottom:3px">${esc(ch.area_name)}</div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:3px">${esc(checkTitle(ch))}</div>
         <div style="font-size:11px;color:var(--dm)">
-          ${esc(ch.installed_by)||'Not started'}
+          📍 ${esc(ch.area_name)} · ${esc(ch.installed_by)||'Not started'}
           <span style="float:right;color:var(--fa)">${fmtDate(ch.created_at)} ${fmtTime(ch.created_at)}</span>
         </div>
-        ${ch.description?`<div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(ch.description)}</div>`:''}
       </div>
     </div>`;
   });
@@ -988,7 +1006,7 @@ async function admDetail(id){
   document.getElementById('md-b').innerHTML=`
     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:13px;gap:10px">
       <div><div style="font-family:monospace;font-size:10px;color:var(--fa);margin-bottom:2px">${ch.id.substring(0,8)}</div>
-      <div style="font-size:19px;font-weight:800">${esc(ch.area_name)}</div></div>${bhtml(ch.status)}
+      <div style="font-size:19px;font-weight:800">${esc(checkTitle(ch))}</div></div>${bhtml(ch.status)}
     </div>
     <div class="cd" style="margin-bottom:10px">
       <div style="padding:9px 13px;border-bottom:1px solid var(--bd);display:flex;gap:7px;flex-wrap:wrap">
@@ -997,7 +1015,6 @@ async function admDetail(id){
       <div class="dr"><span class="dk">Area</span><span class="dv">${esc(ch.area_name)}</span></div>
       <div class="dr"><span class="dk">Installed By</span><span class="dv">${esc(ch.installed_by)||'—'}</span></div>
       <div class="dr"><span class="dk">Created</span><span class="dv">${fmtDate(ch.created_at)} · ${fmtTime(ch.created_at)}</span></div>
-      ${ch.description?`<div class="dr"><span class="dk">Description</span><span class="dv" style="font-weight:400;color:var(--mu)">${esc(ch.description)}</span></div>`:''}
     </div>
     ${crewHtml}
     <div class="cd" style="margin-bottom:10px">
@@ -1801,6 +1818,7 @@ function fmtTime(iso){try{return new Date(iso).toLocaleTimeString('en-GB',{hour:
 function fmtDate(iso){try{return new Date(iso).toLocaleDateString('en-GB',{day:'2-digit',month:'short'})}catch{return''}}
 function fmtDS(s){if(!s)return'';try{const d=new Date(s);return isNaN(d)?s:d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'})}catch{return s}}
 function ttag(t){const c=t==='Pre-Installation'?'t-pre':t==='Installation'?'t-ins':'t-psh';return`<span class="ttg ${c}">${esc(t)}</span>`}
+function checkTitle(ch){const d=(ch.description||'').trim();return d?d:(ch.area_name||'Untitled check')}
 function dTag(ch){if(!ch.dept_id)return'';const d=S.depts.find(x=>x.id===ch.dept_id);if(!d)return'';return`<span class="dtg" style="background:${d.color}22;color:${d.color};border-color:${d.color}44">${esc(d.name)}</span>`}
 function bhtml(s){const m={'Pending':'b-pe','In Progress':'b-pr','Complete':'b-co','Issue Found':'b-is'};return`<span class="bg ${m[s]||'b-pe'}"><span class="bd_"></span>${esc(s)}</span>`}
 function spSt(s,active){const m={Pending:{bg:'var(--bl-bg)',c:'#7ca3c8',b:'#7ca3c844'},'In Progress':{bg:'var(--gn-bg)',c:'#5dbe6e',b:'#5dbe6e44'},Complete:{bg:'#1a2e1a',c:'var(--gn)',b:'#3ddc6a44'},'Issue Found':{bg:'var(--rd-bg)',c:'var(--rd)',b:'#ff555544'}};const st=m[s]||m.Pending;return`background:${st.bg};color:${st.c};border-color:${st.b};opacity:${active?1:.4}`}

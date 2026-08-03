@@ -1110,6 +1110,7 @@ function parseImportRows(rows){
   const parsed=[];
   const newAreaNames=new Set();
   const newUserNames=new Set();
+  const newDeptNames=new Set();
 
   rows.forEach((row,idx)=>{
     const jobType=String(normKey(row,['Job Type','JobType','Type'])||'').trim();
@@ -1131,13 +1132,9 @@ function parseImportRows(rows){
       matchedType='Installation';
     }
 
-    // Validate/match department
-    let deptId=null;
-    if(deptName){
-      const matchedDept=S.depts.find(d=>d.name.toLowerCase()===deptName.toLowerCase());
-      if(matchedDept){deptId=matchedDept.id}
-      else{rowWarnings.push(`Row ${rowNum}: Department "${deptName}" not found — check will be created with no department`)}
-    }
+    // Department — match existing or flag as new (auto-created on import)
+    let deptMatch=S.depts.find(d=>d.name.toLowerCase()===deptName.toLowerCase());
+    if(!deptMatch&&deptName){newDeptNames.add(deptName)}
 
     // Area — match existing or flag as new (auto-created on import)
     let areaMatch=S.areas.find(a=>a.name.toLowerCase()===areaName.toLowerCase());
@@ -1148,7 +1145,9 @@ function parseImportRows(rows){
     if(!userMatch&&userName){newUserNames.add(userName)}
 
     parsed.push({
-      jobType:matchedType,deptId,deptName,
+      jobType:matchedType,
+      deptName:deptName||'',
+      deptIsNew:!deptMatch&&!!deptName,
       areaName:areaName||'(No area specified)',
       areaIsNew:!areaMatch&&!!areaName,
       userName:userName||'',
@@ -1165,30 +1164,39 @@ function parseImportRows(rows){
   }
 
   importRows=parsed;
-  renderImportPreview(parsed,warnings,newAreaNames,newUserNames);
+  renderImportPreview(parsed,warnings,newAreaNames,newUserNames,newDeptNames);
 }
 
-function renderImportPreview(rows,warnings,newAreaNames,newUserNames){
+function renderImportPreview(rows,warnings,newAreaNames,newUserNames,newDeptNames){
   document.getElementById('import-step1').style.display='none';
   document.getElementById('import-step2').style.display='block';
   document.getElementById('import-count').textContent=rows.length;
 
   const previewEl=document.getElementById('import-preview');
-  previewEl.innerHTML=rows.slice(0,50).map(r=>`
+  previewEl.innerHTML=rows.slice(0,50).map(r=>{
+    const existingDept=r.deptName&&!r.deptIsNew?S.depts.find(d=>d.name.toLowerCase()===r.deptName.toLowerCase()):null;
+    return`
     <div style="background:var(--sf2);border:1px solid var(--bd);border-radius:8px;padding:10px 12px;margin-bottom:7px">
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;flex-wrap:wrap">
         ${ttag(r.jobType)}
-        ${r.deptId?`<span class="dtg" style="background:${S.depts.find(d=>d.id===r.deptId).color}22;color:${S.depts.find(d=>d.id===r.deptId).color};border-color:${S.depts.find(d=>d.id===r.deptId).color}44">${esc(r.deptName)}</span>`:''}
+        ${existingDept?`<span class="dtg" style="background:${existingDept.color}22;color:${existingDept.color};border-color:${existingDept.color}44">${esc(r.deptName)}</span>`:''}
+        ${r.deptIsNew?`<span style="font-size:10px;background:#1a6aff22;color:#7bc8ff;border:1px solid #1a6aff44;border-radius:4px;padding:2px 6px">NEW DEPT: ${esc(r.deptName)}</span>`:''}
         ${r.areaIsNew?'<span style="font-size:10px;background:#f0a03022;color:var(--am);border:1px solid #f0a03044;border-radius:4px;padding:2px 6px">NEW AREA</span>':''}
         ${r.userIsNew?'<span style="font-size:10px;background:#a07ade22;color:#a07ade;border:1px solid #a07ade44;border-radius:4px;padding:2px 6px">NEW USER</span>':''}
       </div>
       <div style="font-size:13px;font-weight:700">${esc(r.areaName)}</div>
       ${r.userName?`<div style="font-size:11px;color:var(--mu);margin-top:2px">👤 ${esc(r.userName)}</div>`:''}
       ${r.description?`<div style="font-size:11px;color:var(--mu);margin-top:3px">${esc(r.description)}</div>`:''}
-    </div>`).join('')+(rows.length>50?`<div style="text-align:center;font-size:12px;color:var(--dm);padding:8px">...and ${rows.length-50} more</div>`:'');
+    </div>`;
+  }).join('')+(rows.length>50?`<div style="text-align:center;font-size:12px;color:var(--dm);padding:8px">...and ${rows.length-50} more</div>`:'');
 
   const warnEl=document.getElementById('import-warnings');
   let warnHtml='';
+  if(newDeptNames.size){
+    warnHtml+=`<div style="background:#1a6aff1a;border:1px solid #1a6aff44;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--mu);margin-bottom:8px">
+      ${newDeptNames.size} new department${newDeptNames.size!==1?'s':''} will be created: ${[...newDeptNames].map(esc).join(', ')}
+    </div>`;
+  }
   if(newAreaNames.size){
     warnHtml+=`<div style="background:var(--bl-bg);border:1px solid #1a6aff44;border-radius:8px;padding:10px 12px;font-size:12px;color:var(--mu);margin-bottom:8px">
       ${newAreaNames.size} new area${newAreaNames.size!==1?'s':''} will be created: ${[...newAreaNames].map(esc).join(', ')}
@@ -1221,6 +1229,18 @@ async function confirmImport(){
   btn.textContent='Importing…';btn.disabled=true;
   setSDs('sy');
 
+  // Create any new departments needed (cycle through the palette for colour)
+  const deptCache={}; // name(lower) -> id
+  S.depts.forEach(d=>deptCache[d.name.toLowerCase()]=d.id);
+  let deptColorIdx=S.depts.length;
+  for(const r of importRows){
+    if(r.deptName&&!deptCache[r.deptName.toLowerCase()]){
+      const newDept=await dbInsert('departments',{name:r.deptName,color:DPC[deptColorIdx%DPC.length]});
+      if(newDept){deptCache[newDept.name.toLowerCase()]=newDept.id;S.depts=[...S.depts,newDept];deptColorIdx++}
+      else{console.error('Failed to create department:',r.deptName)}
+    }
+  }
+
   // Create any new areas needed
   const areaCache={}; // name(lower) -> id
   S.areas.forEach(a=>areaCache[a.name.toLowerCase()]=a.id);
@@ -1239,7 +1259,7 @@ async function confirmImport(){
     if(r.userName&&!userCache[r.userName.toLowerCase()]){
       const newUser=await dbInsert('users',{
         name:r.userName,
-        dept_id:r.deptId||null,
+        dept_id:r.deptName?(deptCache[r.deptName.toLowerCase()]||null):null,
         color:AVC[colorIdx%AVC.length],
         must_set_password:true,role:'crew'
       });
@@ -1251,7 +1271,7 @@ async function confirmImport(){
   const toInsert=importRows.map(r=>({
     show_id:S.show.id,
     job_type:r.jobType,
-    dept_id:r.deptId||null,
+    dept_id:r.deptName?(deptCache[r.deptName.toLowerCase()]||null):null,
     area_id:areaCache[r.areaName.toLowerCase()]||null,
     area_name:r.areaName==='(No area specified)'?'':r.areaName,
     description:r.description,
@@ -1279,6 +1299,7 @@ async function confirmImport(){
 
   if(S.admTab_==='dash')renderAdmDash();
   if(S.admTab_==='chks'){populateAdmFilters();renderAdmLog()}
+  if(S.admTab_==='mgmt')renderMgmt();
 }
 
 // ─────────────────────────────────────────────

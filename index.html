@@ -255,6 +255,7 @@ html,body{height:100%;background:var(--bg);color:var(--tx);font-family:-apple-sy
     <button class="uc" onclick="goUsers()">← Out</button>
   </div>
   <div id="crew-progress"></div>
+  <div class="ftabs" id="crew-scope-tabs" style="border-bottom:none;padding-bottom:0"></div>
   <div class="ftabs" id="crew-ftabs"></div>
   <div class="sc" id="crew-list"></div>
 </div>
@@ -429,7 +430,7 @@ const SHC=['#1a3a6a','#1a3a2a','#3a1a2a','#2a1a3a','#3a2a10','#0a2a3a','#2a3a1a'
 let S={
   users:[],depts:[],shows:[],areas:[],checks:[],responses:[],adminPw:'admin123',companyName:'Site Checks',
   me:null,isAdmin:false,show:null,
-  crewFilter:'All',admTab_:'dash',poll:null,crewStatus:'Pending'
+  crewFilter:'All',crewScope:'mine',admTab_:'dash',poll:null,crewStatus:'Pending'
 };
 
 // ─────────────────────────────────────────────
@@ -512,7 +513,7 @@ function startPoll(){
     setSDs('ok');
     if(!S.show)return;
     const cur=document.querySelector('.scr.on')?.id;
-    if(cur==='s-crew')renderCrewList();
+    if(cur==='s-crew'){renderCrewScopeTabs();renderCrewList()}
     else if(cur==='s-admin'){if(S.admTab_==='dash')renderAdmDash();else if(S.admTab_==='chks')renderAdmLog();}
     else if(cur==='s-shows')renderShowsList();
   },6000);
@@ -614,18 +615,25 @@ async function checkAdminPw(){
 function renderShowsList(){
   const wrap=document.getElementById('shows-list');
   let html='';
-  if(!S.shows.length){
-    html=`<div class="em" style="margin-top:40px"><div class="ei">🎪</div>No shows yet.${S.isAdmin?'<br>Create one below.':''}</div>`;
+  // Crew only ever see active shows. Missing/undefined is_active is treated as active
+  // (so shows created before this feature existed still appear).
+  const visibleShows=S.isAdmin?S.shows:S.shows.filter(sh=>sh.is_active!==false);
+
+  if(!visibleShows.length){
+    html=S.isAdmin
+      ?`<div class="em" style="margin-top:40px"><div class="ei">🎪</div>No shows yet.<br>Create one below.</div>`
+      :`<div class="em" style="margin-top:40px"><div class="ei">🎪</div>No active show right now.<br>Check with your admin.</div>`;
   }else{
-    S.shows.forEach(sh=>{
+    visibleShows.forEach(sh=>{
       const shc=S.checks.filter(c=>c.show_id===sh.id);
       const done=shc.filter(c=>c.status==='Complete').length;
       const iss=shc.filter(c=>c.status==='Issue Found').length;
-      html+=`<div style="display:flex;align-items:stretch;gap:0;margin-bottom:9px">
+      const inactive=sh.is_active===false;
+      html+=`<div style="display:flex;align-items:stretch;gap:0;margin-bottom:9px;${inactive?'opacity:.5':''}">
         <div class="tl" onclick="selectShow('${sh.id}')" style="flex:1;margin-bottom:0;border-radius:${S.isAdmin?'12px 0 0 12px':'12px'}">
           <div class="ss-stripe" style="background:${sh.color||'#1a3a6a'}"></div>
           <div class="tl-in">
-            <h3>${esc(sh.name)}</h3>
+            <h3>${esc(sh.name)}${inactive?' <span style="font-size:10px;color:var(--dm);font-weight:400">(inactive)</span>':''}</h3>
             <p>${sh.venue?esc(sh.venue)+' · ':''}${sh.date?fmtDS(sh.date)+' · ':''}${done}/${shc.length} complete${iss?' · ⚠ '+iss+' issue'+(iss!==1?'s':''):''}${sh.client?' · '+esc(sh.client):''}</p>
           </div>
           <span class="tl-ar">›</span>
@@ -653,13 +661,35 @@ function selectShow(id){
     document.getElementById('crew-show-title').textContent=S.show.name;
     const dept=S.depts.find(d=>d.id===S.me?.dept_id);
     document.getElementById('crew-user-sub').textContent=S.me?.name+(dept?' · '+dept.name:'');
-    S.crewFilter='All';renderCrewFilters();renderCrewList();showScr('s-crew');
+    S.crewFilter='All';S.crewScope='mine';renderCrewScopeTabs();renderCrewFilters();renderCrewList();showScr('s-crew');
   }
 }
 
 // ─────────────────────────────────────────────
 //  CREW VIEW
 // ─────────────────────────────────────────────
+function renderCrewScopeTabs(){
+  const myDept=S.depts.find(d=>d.id===S.me?.dept_id);
+  const all=showChecks();
+  const mineCount=all.filter(c=>isMyCheck(c)).length;
+  document.getElementById('crew-scope-tabs').innerHTML=`
+    <button class="ftab ${S.crewScope==='mine'?'on':''}" onclick="S.crewScope='mine';renderCrewScopeTabs();renderCrewList()">
+      My Tasks${mineCount?` (${mineCount})`:''}
+    </button>
+    <button class="ftab ${S.crewScope==='all'?'on':''}" onclick="S.crewScope='all';renderCrewScopeTabs();renderCrewList()">
+      All Tasks (${all.length})
+    </button>
+    ${!myDept&&S.me?.id!=='admin'?'<span style="font-size:10px;color:var(--am);align-self:center;margin-left:4px">No department set</span>':''}
+  `;
+}
+
+function isMyCheck(c){
+  if(!S.me)return false;
+  if(S.me.dept_id&&c.dept_id===S.me.dept_id)return true;
+  if(c.installed_by&&c.installed_by.toLowerCase()===S.me.name.toLowerCase())return true;
+  return false;
+}
+
 function renderCrewFilters(){
   document.getElementById('crew-ftabs').innerHTML=
     ['All',...JOB_TYPES].map(t=>`<button class="ftab ${S.crewFilter===t?'on':''}" onclick="S.crewFilter='${t}';renderCrewFilters();renderCrewList()">${t==='All'?'All Types':t.replace('Pre-','Pre ')}</button>`).join('');
@@ -669,15 +699,16 @@ function showChecks(){return S.checks.filter(c=>c.show_id===S.show?.id)}
 
 function renderCrewList(){
   const all=showChecks();
-  const filtered=S.crewFilter==='All'?all:all.filter(c=>c.job_type===S.crewFilter);
-  const total=all.length,done=all.filter(c=>c.status==='Complete').length;
-  const iss=all.filter(c=>c.status==='Issue Found').length;
+  const scoped=S.crewScope==='mine'?all.filter(isMyCheck):all;
+  const filtered=S.crewFilter==='All'?scoped:scoped.filter(c=>c.job_type===S.crewFilter);
+  const total=scoped.length,done=scoped.filter(c=>c.status==='Complete').length;
+  const iss=scoped.filter(c=>c.status==='Issue Found').length;
   const pct=total?Math.round((done/total)*100):0;
 
   document.getElementById('crew-progress').innerHTML=`
     <div style="padding:12px 14px;background:var(--sf2);border-bottom:1px solid var(--bd)">
       <div style="display:flex;justify-content:space-between;margin-bottom:6px">
-        <span style="font-size:11px;color:var(--mu);letter-spacing:.06em;text-transform:uppercase">Progress</span>
+        <span style="font-size:11px;color:var(--mu);letter-spacing:.06em;text-transform:uppercase">${S.crewScope==='mine'?'Your Progress':'Show Progress'}</span>
         <span style="font-size:12px;font-weight:700;color:var(--gn)">${pct}% complete</span>
       </div>
       <div class="pb"><div class="pbf" style="width:${pct}%"></div></div>
@@ -686,7 +717,12 @@ function renderCrewList(){
       </div>
     </div>`;
 
-  if(!filtered.length){document.getElementById('crew-list').innerHTML='<div class="em"><div class="ei">📋</div>No checks in this category.</div>';return}
+  if(!filtered.length){
+    const msg=S.crewScope==='mine'
+      ?'<div class="em"><div class="ei">📋</div>No tasks assigned to you yet.<br>Check the "All Tasks" tab to help elsewhere.</div>'
+      :'<div class="em"><div class="ei">📋</div>No checks in this category.</div>';
+    document.getElementById('crew-list').innerHTML=msg;return;
+  }
 
   document.getElementById('crew-list').innerHTML=filtered.map(ch=>{
     const myResp=S.responses.find(r=>r.check_id===ch.id&&r.user_id===S.me?.id)||{};
@@ -777,7 +813,7 @@ async function saveCrewUpdate(){
   // Refresh local state
   const[checks,responses]=await Promise.all([dbGet('checks'),dbGet('crew_responses')]);
   S.checks=checks;S.responses=responses;
-  setSDs('ok');cm('m-crew');toast('Saved','ok');renderCrewList();
+  setSDs('ok');cm('m-crew');toast('Saved','ok');renderCrewScopeTabs();renderCrewList();
 }
 
 // ─────────────────────────────────────────────
@@ -1325,6 +1361,13 @@ function renderMgmt(){
     </div>
   </div>`;
 
+  html+=`<div style="margin-bottom:18px">
+    <div class="sl" style="color:var(--rd)">Danger Zone</div>
+    <div class="cd" style="border-color:#5a1a1a">
+      <div class="cr" onclick="openFullReset()"><div class="rl"><div class="rt" style="color:var(--rd)">Reset Everything</div><div class="rs">Wipes all shows, checks, crew, departments & areas</div></div><span style="color:var(--fa)">›</span></div>
+    </div>
+  </div>`;
+
   document.getElementById('sc-mgmt').innerHTML=html;
 }
 
@@ -1332,6 +1375,7 @@ function renderMgmt(){
 //  SHOWS CRUD
 // ─────────────────────────────────────────────
 function showFH(sh){
+  const isActive=sh?sh.is_active!==false:true;
   return`
     ${sh?`<input type="hidden" id="f-seid" value="${sh.id}">`:''}
     <div class="fg"><label class="fl">Show Name</label><input id="f-sname" class="fi" value="${sh?esc(sh.name):''}" placeholder="e.g. Summer Festival 2026"></div>
@@ -1343,6 +1387,15 @@ function showFH(sh){
         ${SHC.map(c=>`<button onclick="sSC(this,'${c}')" data-sc="${c}" style="width:30px;height:30px;border-radius:7px;background:${c};border:2px solid ${sh&&sh.color===c||(!sh&&c===SHC[0])?'#fff':'transparent'};cursor:pointer"></button>`).join('')}
       </div>
       <input type="hidden" id="f-scol" value="${sh?sh.color||SHC[0]:SHC[0]}">
+    </div>
+    <div class="fg" style="background:var(--sf2);border:1px solid var(--bd2);border-radius:8px;padding:12px 14px">
+      <label style="display:flex;align-items:center;gap:10px;cursor:pointer">
+        <input type="checkbox" id="f-sactive" ${isActive?'checked':''} style="width:18px;height:18px;accent-color:#1a6aff">
+        <span>
+          <span style="font-size:13px;font-weight:700;color:var(--tx);display:block">Active — visible to crew</span>
+          <span style="font-size:11px;color:var(--dm)">Only active shows appear on the crew show picker. Switch off once a date is done.</span>
+        </span>
+      </label>
     </div>
     <div class="brow" style="margin-top:14px">
       <button class="btn bs" onclick="cm('m-form')">Cancel</button>
@@ -1356,13 +1409,13 @@ function openEditShow(id){const sh=S.shows.find(x=>x.id===id);if(sh)openFM('Edit
 function sSC(btn,c){document.querySelectorAll('[data-sc]').forEach(b=>b.style.borderColor='transparent');btn.style.borderColor='#fff';document.getElementById('f-scol').value=c}
 async function saveShow(){
   const name=document.getElementById('f-sname').value.trim();if(!name){toast('Enter a show name','er');return}
-  const row=await dbInsert('shows',{name,client:document.getElementById('f-scli').value.trim(),venue:document.getElementById('f-sven').value.trim(),date:document.getElementById('f-sdate').value,color:document.getElementById('f-scol').value});
+  const row=await dbInsert('shows',{name,client:document.getElementById('f-scli').value.trim(),venue:document.getElementById('f-sven').value.trim(),date:document.getElementById('f-sdate').value,color:document.getElementById('f-scol').value,is_active:document.getElementById('f-sactive').checked});
   if(row)S.shows=[...S.shows,row];
   cm('m-form');toast(name+' created','ok');renderShowsList();renderMgmt();
 }
 async function updateShow(){
   const id=document.getElementById('f-seid').value;
-  const patch={name:document.getElementById('f-sname').value.trim(),client:document.getElementById('f-scli').value.trim(),venue:document.getElementById('f-sven').value.trim(),date:document.getElementById('f-sdate').value,color:document.getElementById('f-scol').value};
+  const patch={name:document.getElementById('f-sname').value.trim(),client:document.getElementById('f-scli').value.trim(),venue:document.getElementById('f-sven').value.trim(),date:document.getElementById('f-sdate').value,color:document.getElementById('f-scol').value,is_active:document.getElementById('f-sactive').checked};
   await dbUpdate('shows',id,patch);
   S.shows=S.shows.map(sh=>sh.id===id?{...sh,...patch}:sh);
   cm('m-form');toast('Updated','ok');renderShowsList();renderMgmt();
@@ -1533,6 +1586,71 @@ async function saveAdminPw(){
   if(p1!==p2){document.getElementById('pw-e').textContent="Passwords don't match";return}
   await SB.from('config').upsert({key:'admin_password',value:p1});
   S.adminPw=p1;cm('m-form');toast('Password updated','ok');
+}
+
+// ─────────────────────────────────────────────
+//  FULL RESET (danger zone)
+// ─────────────────────────────────────────────
+function openFullReset(){
+  openFM('Reset Everything',`
+    <div style="background:var(--rd-bg);border:1px solid #5a1a1a;border-radius:8px;padding:12px 14px;margin-bottom:16px">
+      <div style="font-size:13px;font-weight:700;color:#ff9999;margin-bottom:8px">⚠ This cannot be undone</div>
+      <div style="font-size:12px;color:#ffaaaa;line-height:1.7">
+        This will permanently delete:<br>
+        • All shows and their checks<br>
+        • All crew responses, notes and issues<br>
+        • All crew member accounts and passwords<br>
+        • All departments and installation areas<br>
+        • Admin password and company name (reset to defaults)
+      </div>
+    </div>
+    <div class="fg">
+      <label class="fl">Type RESET to confirm</label>
+      <input id="f-reset-confirm" class="fi" placeholder="RESET" oninput="document.getElementById('reset-go-btn').disabled=(this.value!=='RESET')">
+    </div>
+    <div class="brow">
+      <button class="btn bs" onclick="cm('m-form')">Cancel</button>
+      <button class="btn bda" id="reset-go-btn" disabled onclick="performFullReset()">Reset Everything</button>
+    </div>`);
+}
+
+async function performFullReset(){
+  const btn=document.getElementById('reset-go-btn');
+  btn.textContent='Resetting…';btn.disabled=true;
+  setSDs('sy');
+  try{
+    // Delete child tables first, then parents (dummy neq filter matches all rows)
+    const DUMMY='00000000-0000-0000-0000-000000000000';
+    await SB.from('crew_responses').delete().neq('id',DUMMY);
+    await SB.from('checks').delete().neq('id',DUMMY);
+    await SB.from('shows').delete().neq('id',DUMMY);
+    await SB.from('users').delete().neq('id',DUMMY);
+    await SB.from('departments').delete().neq('id',DUMMY);
+    await SB.from('areas').delete().neq('id',DUMMY);
+
+    // Reset config to defaults
+    await SB.from('config').upsert({key:'admin_password',value:'admin123'});
+    await SB.from('config').upsert({key:'company_name',value:'Site Checks'});
+
+    // Reseed baseline departments & areas so the app isn't totally empty
+    const baseDepts=[
+      {name:'Lasers',color:'#1a6aff'},{name:'Audio',color:'#3ddc6a'},
+      {name:'Lighting',color:'#f0a030'},{name:'Video',color:'#a07ade'},
+      {name:'Rigging',color:'#ff6b6b'}
+    ];
+    const baseAreas=['Stage Left','Stage Right','FOH','Upstage','Downstage','Roof/Truss','Perimeter','Backstage','FOH Tower','Other'];
+    await SB.from('departments').insert(baseDepts);
+    await SB.from('areas').insert(baseAreas.map(name=>({name})));
+
+    toast('Everything reset','ok');
+    cm('m-form');
+    // Force back to the very start — nothing left to be logged into
+    setTimeout(()=>{location.reload()},600);
+  }catch(err){
+    console.error(err);
+    toast('Reset failed — see console','er');
+    btn.textContent='Reset Everything';btn.disabled=false;
+  }
 }
 
 // ─────────────────────────────────────────────
